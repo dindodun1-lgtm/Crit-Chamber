@@ -14,6 +14,7 @@ from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fx")
 INK = (0x22, 0x22, 0x22, 255)
 HOT = (0xFD, 0xF7, 0xED, 255)
+RED = (0xDA, 0x4E, 0x38, 255)
 FULL = (255, 255, 255, 255)
 SHADE = (0xA8, 0xA8, 0xA8, 255)
 DUST_LIGHT = (0xD3, 0xBF, 0xA9, 255)
@@ -146,10 +147,32 @@ def scuff():
     return strip(16, 16, 3, 1, paint)
 
 
+def crosshair():
+    """Mouse cursor: broken ring, four ticks and a centre dot. Saved at 3x, as the OS never scales it."""
+    size, mid = 17, 8
+    lit = {}
+    for y in range(size):
+        for x in range(size):
+            dx, dy = abs(x - mid), abs(y - mid)
+            if min(dx, dy) == 0 and 4 <= max(dx, dy) <= 7:
+                lit[x, y] = HOT  # ticks
+            elif 4.6 <= math.hypot(dx, dy) < 5.6 and min(dx, dy) >= 2:
+                lit[x, y] = HOT  # ring, open around the ticks
+    lit[mid, mid] = RED
+    img = Image.new("RGBA", (size, size))
+    for x, y in lit:
+        for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + ox, y + oy) not in lit:
+                img.putpixel((x + ox, y + oy), INK)
+    for at, col in lit.items():
+        img.putpixel(at, col)
+    return img.resize((size * 3, size * 3), Image.NEAREST)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in {"slash_arc": slash, "muzzle_flash": muzzle, "impact_spark": spark,
-                       "dust_puff": dust, "floor_scuff": scuff}.items():
+                       "dust_puff": dust, "floor_scuff": scuff, "crosshair": crosshair}.items():
         image = make()
         assert set(image.getchannel("A").tobytes()) <= {0, 255}
         image.save(os.path.join(OUT, name + ".png"))
