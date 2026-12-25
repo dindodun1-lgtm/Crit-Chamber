@@ -32,7 +32,12 @@ func refresh() -> void:
 		var card: WeaponCard = deck.hand[i]
 		if card:
 			var type_name: String = WeaponCard.DamageType.keys()[card.damage_type].capitalize()
-			label.text = "[%d] %s\n%s\nCharges: %d/%d" % [i + 1, card.card_name, type_name, deck.charges[i], card.max_charges]
+			var status := "Charges: %d/%d" % [deck.charges[i], card.max_charges]
+			if deck.reload_left[i] > 0.0:
+				status = "Reloading..."
+			elif deck.charges[i] == 0:
+				status = "RELOAD"
+			label.text = "[%d] %s\n%s\n%s" % [i + 1, card.card_name, type_name, status]
 		else:
 			label.text = "[%d] (empty)" % (i + 1)
 		panel.modulate = Color.WHITE if i == deck.active_slot else Color(0.45, 0.45, 0.45)
@@ -40,6 +45,7 @@ func refresh() -> void:
 
 func _on_player_died() -> void:
 	_over = true
+	get_viewport().gui_release_focus()
 	game_over.visible = true
 
 

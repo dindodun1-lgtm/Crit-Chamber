@@ -17,6 +17,7 @@ var current_room := 1
 var enemies_alive := 0
 var _reward_open := false
 var _reward_options: Array = []
+var _pending_weapon: WeaponCard
 var last_fired_type := -1
 var _cooldown := 0.0
 var _attacks: Array[Dictionary] = []
@@ -39,6 +40,9 @@ func _ready() -> void:
 	$HUD/RewardOverlay/Center/Box/Pick1.pressed.connect(_pick.bind(0))
 	$HUD/RewardOverlay/Center/Box/Pick2.pressed.connect(_pick.bind(1))
 	$HUD/RewardOverlay/Center/Box/Pick3.pressed.connect(_pick.bind(2))
+	for i in 3:
+		$HUD/RewardOverlay/Center/Box/SlotBox.get_node("Slot%d" % (i + 1)).pressed.connect(_equip_pending.bind(i))
+	$HUD/RewardOverlay/Center/Box/SlotBox/Cancel.pressed.connect(_hide_slot_step)
 	_spawn_room()
 
 
@@ -54,7 +58,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("slot_3"):
 		deck.set_active(2)
 	if Input.is_action_just_pressed("discard_card"):
-		deck.discard_active()
+		deck.start_reload(deck.active_slot)
 	if Input.is_action_pressed("attack") and _cooldown <= 0.0:
 		_try_fire()
 
@@ -283,7 +287,8 @@ func _pick(i: int) -> void:
 	var opt: Dictionary = _reward_options[i]
 	match opt.kind:
 		"weapon":
-			deck.add_card(opt.item)
+			_show_slot_step(opt.item)
+			return
 		"charm":
 			player.charms.append(opt.item)
 		"max_hp":
@@ -291,8 +296,45 @@ func _pick(i: int) -> void:
 			player.hp += 3
 		"heal":
 			player.hp = mini(player.hp + 2, player.max_hp)
+	_finish_reward()
+
+
+func _finish_reward() -> void:
 	_reward_open = false
 	$HUD/RewardOverlay.visible = false
 	current_room += 1
 	room_kills = 0
 	_spawn_room()
+
+
+func _show_slot_step(w: WeaponCard) -> void:
+	_pending_weapon = w
+	var box := $HUD/RewardOverlay/Center/Box
+	box.get_node("Title").visible = false
+	for n in ["Pick1", "Pick2", "Pick3"]:
+		box.get_node(n).visible = false
+	box.get_node("SlotBox").visible = true
+	var match_slot := -1
+	for i in 3:
+		if deck.hand[i].damage_type == w.damage_type:
+			match_slot = i
+	for i in 3:
+		var b: Button = box.get_node("SlotBox/Slot%d" % (i + 1))
+		b.text = "Slot %d: %s" % [i + 1, deck.hand[i].card_name]
+		b.disabled = match_slot != -1 and i != match_slot
+
+
+func _hide_slot_step() -> void:
+	_pending_weapon = null
+	var box := $HUD/RewardOverlay/Center/Box
+	box.get_node("SlotBox").visible = false
+	box.get_node("Title").visible = true
+	for n in ["Pick1", "Pick2", "Pick3"]:
+		box.get_node(n).visible = true
+
+
+func _equip_pending(slot: int) -> void:
+	if _pending_weapon == null or not deck.equip(slot, _pending_weapon):
+		return
+	_hide_slot_step()
+	_finish_reward()
