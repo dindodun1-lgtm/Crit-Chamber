@@ -42,7 +42,7 @@ Walk up and press **E**. Every room plays short cutscenes; press **E**, **Space*
 
 **Cursed Chest**
 
-![Opening the Cursed Chest for gold](GIFs/cursed_chest.gif)
+![Opening the Cursed Chest for gold](GIFs/cursed_chest_opening.gif)
 
 **Blood Altar**
 
@@ -50,11 +50,11 @@ Walk up and press **E**. Every room plays short cutscenes; press **E**, **Space*
 
 **Campsite**
 
-![Tuning a weapon on the campsite anvil](GIFs/campsite_tuning.gif)
+![Tuning a weapon on the campsite anvil](GIFs/campsite_anvil.gif)
 
 **Shop**
 
-![The dwarf hammering a weapon on his anvil](GIFs/shop_anvil.gif)
+![The dwarf hammering a weapon on his anvil](GIFs/shop_blacksmith.gif)
 
 ## Controls
 | Input | Action |
