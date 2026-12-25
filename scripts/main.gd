@@ -15,6 +15,9 @@ const WALL_TILES := preload("res://scripts/wall_tiles.gd")
 const RUN_MAP := preload("res://scripts/run_map.gd")
 const MAP_SCREEN := preload("res://scripts/map_screen.gd")
 const NODE_SCREENS := preload("res://scripts/node_screens.gd")
+const ROOM_LAYOUTS := preload("res://scripts/room_layouts.gd")
+const ROOM_NAV := preload("res://scripts/room_nav.gd")
+const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
 var current_room := 1 # map column, 1-based
@@ -37,6 +40,11 @@ var _enemy_bolts: Array[Dictionary] = []
 var _camera: Camera2D
 var _trauma := 0.0
 var _hitstop_id := 0
+var nav := ROOM_NAV.new() # read by enemies
+var _layout: Dictionary = {}
+var _last_kind := "" # kept across non-fight rooms
+var _solid_nodes: Array[Node] = []
+var _outer_walls: Array[Rect2] = []
 
 const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
@@ -53,7 +61,9 @@ func _ready() -> void:
 	player.hurt.connect(Sfx.play.bind("player_hurt"))
 	deck.changed.connect(_show_active_weapon)
 	_show_active_weapon()
+	y_sort_enabled = true # columns and characters overlap by depth
 	_build_arena()
+	_load_layout({})
 	var lucky := Charm.new()
 	lucky.charm_name = "Lucky Coin"
 	lucky.description = "+3 damage on your last shot with a card."
@@ -99,10 +109,14 @@ func _enter_node(index: int) -> void:
 	current_room = _path.size() + 1
 	_path.append(index)
 	_node_type = _map[current_room - 1][index].type
+	if _node_type != RUN_MAP.Type.FIGHT and _node_type != RUN_MAP.Type.BOSS:
+		_load_layout({})
 	match _node_type:
 		RUN_MAP.Type.FIGHT, RUN_MAP.Type.BOSS:
 			room_kills = 0
 			_in_combat = true
+			_load_layout(_pick_layout() if _node_type == RUN_MAP.Type.FIGHT else {})
+			_place_player()
 			_spawn_room()
 		RUN_MAP.Type.SHOP:
 			_screens.open_shop()
@@ -175,7 +189,7 @@ func spawn_enemy_bolt(pos: Vector2, dir: Vector2) -> void:
 	rect.size = Vector2(10, 10)
 	add_child(rect)
 	rect.global_position = pos - rect.size * 0.5
-	_enemy_bolts.append({"node": rect, "vel": dir * ENEMY_BOLT_SPEED, "life": ENEMY_BOLT_LIFE})
+	_enemy_bolts.append({"node": rect, "last": pos, "vel": dir * ENEMY_BOLT_SPEED, "life": ENEMY_BOLT_LIFE})
 
 
 func _try_fire() -> void:
@@ -213,9 +227,11 @@ func _try_fire() -> void:
 
 
 func _spawn_melee(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
+	var reach := MELEE_REACH + 24.0
+	var clear := nav.hit_t(origin, origin + dir * reach) * reach - 24.0 # stop the slash at solids
 	var rect := ColorRect.new()
 	rect.color = Color(shot.color, 0.9)
-	rect.size = Vector2(MELEE_REACH, 12)
+	rect.size = Vector2(clampf(clear, 0.0, MELEE_REACH), 12)
 	rect.pivot_offset = Vector2(0, 6)
 	rect.rotation = dir.angle()
 	add_child(rect)
@@ -223,7 +239,7 @@ func _spawn_melee(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	_attacks.append({"node": rect, "vel": Vector2.ZERO, "life": MELEE_LIFE})
 	for e in _live_enemies():
 		var to: Vector2 = e.global_position - origin
-		if to.length() <= MELEE_REACH + e.hit_radius - 8.0 and to.normalized().dot(dir) > 0.6:
+		if to.length() <= MELEE_REACH + e.hit_radius - 8.0 and to.normalized().dot(dir) > 0.6 and not nav.blocked(origin, e.global_position):
 			_apply_hit(e, shot, origin)
 
 
@@ -235,7 +251,7 @@ func _spawn_bolt(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	rect.rotation = dir.angle()
 	add_child(rect)
 	rect.global_position = origin + dir * 24.0 - rect.pivot_offset
-	_attacks.append({"node": rect, "vel": dir * BOLT_SPEED, "life": BOLT_LIFE, "shot": shot})
+	_attacks.append({"node": rect, "last": origin, "vel": dir * BOLT_SPEED, "life": BOLT_LIFE, "shot": shot})
 
 
 func _apply_hit(enemy: Node, shot: Dictionary, src: Vector2) -> void:
@@ -293,6 +309,7 @@ func _build_arena() -> void:
 		Rect2(-hx - t, -hy, t, 2.0 * hy),
 		Rect2(hx, -hy, t, 2.0 * hy),
 	]
+	_outer_walls.assign(rects)
 	for r: Rect2 in rects:
 		var body := StaticBody2D.new()
 		body.name = "Wall"
@@ -305,6 +322,42 @@ func _build_arena() -> void:
 		body.add_child(cs)
 		body.add_child(_wall_visual(r))
 		add_child(body)
+
+
+## Never the same kind twice running; the first two columns stay easy.
+func _pick_layout() -> Dictionary:
+	var options: Array[Dictionary] = []
+	for l in ROOM_LAYOUTS.all():
+		if current_room <= 2 and not l.kind in ["open", "pillars"]:
+			continue
+		if l.kind != _last_kind:
+			options.append(l)
+	var picked: Dictionary = options.pick_random()
+	_last_kind = picked.kind
+	return picked
+
+
+## Swaps the room's solids; {} is the empty arena.
+func _load_layout(layout: Dictionary) -> void:
+	for n in _solid_nodes:
+		remove_child(n)
+		n.queue_free()
+	_solid_nodes.clear()
+	_layout = layout
+	var rects: Array[Rect2] = []
+	for s: Dictionary in layout.get("solids", []):
+		var body: StaticBody2D = ROOM_SOLID.new()
+		body.rect = s.rect
+		body.kind = s.kind
+		add_child(body)
+		_solid_nodes.append(body)
+		rects.append(s.rect)
+	nav.setup(rects, _outer_walls)
+
+
+func _place_player() -> void:
+	player.global_position = _layout.get("spawn", Vector2.ZERO)
+	_camera.reset_smoothing()
 
 
 ## Tiled 0x72 wall: stone face texture repeated across the span, drawn at 3x.
@@ -338,6 +391,12 @@ func _update_attacks(delta: float) -> void:
 		node.global_position += a["vel"] * delta
 		if a.has("shot"):
 			var c: Vector2 = node.global_position + node.pivot_offset
+			# swept from the last position, so a fast bolt can't skip through a solid
+			var t := nav.hit_t(a["last"], c)
+			if t < 1.0:
+				c = (a["last"] as Vector2).lerp(c, t)
+				a["life"] = 0.0
+			a["last"] = c
 			for e in _live_enemies():
 				if c.distance_to(e.global_position) < e.hit_radius:
 					_apply_hit(e, a["shot"], c)
@@ -354,7 +413,11 @@ func _update_enemy_bolts(delta: float) -> void:
 		var node: ColorRect = b["node"]
 		b["life"] -= delta
 		node.global_position += b["vel"] * delta
-		var hit := node.global_position.distance_to(player.global_position) < 18.0
+		var c: Vector2 = node.global_position + node.size * 0.5
+		if nav.blocked(b["last"], c):
+			b["life"] = 0.0
+		b["last"] = c
+		var hit: bool = b["life"] > 0.0 and node.global_position.distance_to(player.global_position) < 18.0
 		if hit:
 			player.take_hit(1)
 		if hit or b["life"] <= 0.0:
@@ -396,18 +459,10 @@ func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array
 	e.resistances = res
 	e.vulnerabilities = vuln
 	e.is_boss = boss
-	e.position = _random_pos()
+	e.position = nav.random_open(player.global_position, 300.0)
 	add_child(e)
 	e.died.connect(_on_enemy_died)
 	enemies_alive += 1
-
-
-func _random_pos() -> Vector2:
-	for i in 20:
-		var pos := Vector2(randf_range(-600.0, 600.0), randf_range(-420.0, 420.0))
-		if pos.distance_to(player.global_position) > 220.0:
-			return pos
-	return Vector2(400, -300)
 
 
 func _random_types(count: int) -> Array[int]:

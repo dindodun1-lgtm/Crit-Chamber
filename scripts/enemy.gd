@@ -69,19 +69,22 @@ func _physics_process(delta: float) -> void:
 	var dir := to / dist if dist > 0.0 else Vector2.ZERO
 	_timer = maxf(_timer - delta, 0.0)
 
+	var nav = get_parent().nav
+	var body_half := BOSS_BODY.x * 0.5 if is_boss else 14.0
 	if enemy_type == EnemyType.CHASER:
-		velocity = dir * move_speed
+		velocity = nav.steer(global_position, _player.global_position, body_half) * move_speed
 		if dist <= CONTACT_RANGE and _timer <= 0.0:
 			_timer = CONTACT_COOLDOWN
 			_player.take_hit(1)
 	else:
-		if dist > SHOOT_MAX:
-			velocity = dir * move_speed
+		var sees: bool = not nav.blocked(global_position, _player.global_position, 5.0)
+		if dist > SHOOT_MAX or not sees:
+			velocity = nav.steer(global_position, _player.global_position, body_half) * move_speed
 		elif dist < SHOOT_MIN:
 			velocity = -dir * move_speed
 		else:
 			velocity = Vector2.ZERO
-		if _timer <= 0.0 and dist <= SHOOT_MAX + 100.0:
+		if sees and _timer <= 0.0 and dist <= SHOOT_MAX + 100.0:
 			_timer = SHOOT_INTERVAL
 			if is_boss:
 				for a in [-0.3, 0.0, 0.3]:
