@@ -53,6 +53,8 @@ var _hitstop_id := 0
 var nav := ROOM_NAV.new() # read by enemies
 var _layout: Dictionary = {}
 var _last_mix := ""
+var _fights_done := 0 # fight rooms entered this act
+var _waves: Array = [] # enemy groups still to arrive in this room
 var _last_kind := "" # kept across non-fight rooms
 var _solid_nodes: Array[Node] = []
 var _outer_walls: Array[Rect2] = []
@@ -151,6 +153,7 @@ func _enter_node(index: int) -> void:
 		RUN_MAP.Type.FIGHT, RUN_MAP.Type.BOSS:
 			room_kills = 0
 			_in_combat = true
+			_waves.clear()
 			_load_layout(_pick_layout() if _node_type == RUN_MAP.Type.FIGHT else {})
 			_place_player()
 			_spawn_room()
@@ -216,6 +219,7 @@ func _start_ambush() -> void:
 ## Deferred from the last kill, so it never clears arrays that are being iterated.
 func _end_combat() -> void:
 	_in_combat = false
+	_waves.clear()
 	for a in _attacks:
 		a["node"].queue_free()
 	_attacks.clear()
@@ -259,6 +263,7 @@ func _descend() -> void:
 	current_room = 1
 	_last_kind = ""
 	_last_mix = ""
+	_fights_done = 0
 	_load_layout({})
 	_place_player()
 	_map = RUN_MAP.generate()
@@ -519,8 +524,12 @@ func _live_enemies() -> Array:
 func _on_enemy_died() -> void:
 	room_kills += 1
 	enemies_alive -= 1
-	if enemies_alive <= 0:
+	if enemies_alive > 0:
+		return
+	if _waves.is_empty():
 		_end_combat.call_deferred()
+	else:
+		_spawn_wave.call_deferred()
 
 
 func _update_attacks(delta: float) -> void:
@@ -573,43 +582,57 @@ func _spawn_room() -> void:
 		var boss_vuln: Array[int] = [bt[1]]
 		_spawn_enemy(1, 24, 70.0, boss_res, boss_vuln, true)
 		_spawn_enemy(0, 6, 90.0, _random_types(1), _random_types(1), false)
-	elif current_room <= 2:
+	else:
+		var count := ACT_SCALING.fight_enemies(act, _fights_done)
+		_fights_done += 1
+		var group := _fight_group(count)
+		var start := 0
+		for size in ACT_SCALING.waves(count):
+			_waves.append(group.slice(start, start + size))
+			start += size
+		_spawn_wave()
+
+
+## Who is in a fight room, as [type, hp, speed, resist, vuln, elite] entries.
+func _fight_group(count: int) -> Array:
+	var group: Array = []
+	if current_room <= 2: # easy opening: one shooter, fixed resist/weakness
 		var res: Array[int] = [1]
 		var vuln: Array[int] = [2]
-		for i in 2 + randi() % 2:
-			_spawn_enemy(0, 6, 90.0, [], vuln, false)
-		_spawn_enemy(1, 8, 60.0, res, [], false)
-	else:
-		var mixes: Array[String] = ["pack", "ranged", "elite", "mixed"]
-		mixes.erase(_last_mix)
-		_last_mix = mixes.pick_random()
-		_spawn_mix(_last_mix)
+		var none: Array[int] = []
+		group.append([1, 8, 60.0, res, none, false])
+		for i in count - 1:
+			group.append([0, 6, 90.0, none, vuln, false])
+		return group
+	var mixes: Array[String] = ["pack", "ranged", "elite", "mixed"]
+	mixes.erase(_last_mix)
+	if count > 4:
+		mixes.erase("ranged") # that many shooters at once can't be dodged
+	_last_mix = mixes.pick_random()
+	var shooters: int = {"pack": 0, "ranged": count, "elite": 0, "mixed": clampi(count / 4, 1, 3)}[_last_mix]
+	if _last_mix == "elite":
+		group.append(_typed(0, 18, 80.0, true))
+	for i in shooters:
+		group.append(_typed(1, 8, 60.0))
+	while group.size() < count:
+		group.append(_typed(0, 6, 90.0))
+	group.shuffle() # so both waves get a share of each kind
+	return group
 
 
-## Fight rooms from column 3 on. Counts grow with the column.
-func _spawn_mix(mix: String) -> void:
-	var step := current_room - 3
-	match mix:
-		"pack":
-			for i in clampi(4 + step + randi() % 2, 4, 7):
-				_spawn_typed(0, 6, 90.0)
-		"ranged":
-			for i in clampi(2 + step, 2, 4):
-				_spawn_typed(1, 8, 60.0)
-		"elite":
-			_spawn_typed(0, 18, 80.0, true)
-		"mixed":
-			_spawn_typed(1, 8, 60.0)
-			for i in mini(6, 2 + int((current_room - 1) / 2.0)):
-				_spawn_typed(0, 6, 90.0)
+func _spawn_wave() -> void:
+	if player.hp <= 0 or _waves.is_empty():
+		return
+	for e: Array in _waves.pop_front():
+		_spawn_enemy(e[0], e[1], e[2], e[3], e[4], false, e[5])
 
 
 ## One random resistance and one random vulnerability.
-func _spawn_typed(type: int, hp: int, speed: float, elite := false) -> void:
+func _typed(type: int, hp: int, speed: float, elite := false) -> Array:
 	var t: Array[int] = _random_types(2)
 	var r: Array[int] = [t[0]]
 	var v: Array[int] = [t[1]]
-	_spawn_enemy(type, hp, speed, r, v, false, elite)
+	return [type, hp, speed, r, v, elite]
 
 
 func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array[int], boss: bool, elite := false) -> void:

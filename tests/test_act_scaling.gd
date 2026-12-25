@@ -24,3 +24,19 @@ func test_hp_compounds_per_act() -> void:
 func test_gold_adds_a_quarter_per_act() -> void:
 	assert_eq(ACT.gold(40, 2), 50)
 	assert_eq(ACT.gold(40, 3), 60)
+
+
+func test_fight_rooms_double_from_act_plus_one_up_to_twelve() -> void:
+	for act in [1, 2, 3, 4]:
+		assert_eq(ACT.fight_enemies(act, 0), act + 1, "first room of act %d" % act)
+	assert_eq(ACT.fight_enemies(1, 1), 4)
+	assert_eq(ACT.fight_enemies(1, 2), 8)
+	assert_eq(ACT.fight_enemies(1, 3), 12) # 16, capped
+	assert_eq(ACT.fight_enemies(4, 1), 10)
+	assert_eq(ACT.fight_enemies(4, 2), 12)
+
+
+func test_more_than_eight_come_in_two_waves() -> void:
+	assert_eq(ACT.waves(8), [8] as Array[int])
+	assert_eq(ACT.waves(10), [5, 5] as Array[int])
+	assert_eq(ACT.waves(12), [6, 6] as Array[int])

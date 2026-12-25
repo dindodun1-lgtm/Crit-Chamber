@@ -6,6 +6,8 @@ const FINAL_ACT := 3 # clearing it is a victory; play can continue endlessly
 const ENEMY_HP := 1.45 # compounding, per act
 const BOSS_HP := 1.6
 const GOLD := 0.25 # extra share of the Act 1 amount, per act
+const MAX_ENEMIES := 12 # per fight room
+const WAVE_LIMIT := 8 # bigger rooms arrive in two waves
 
 
 static func enemy_hp(base: int, act: int, boss := false) -> int:
@@ -14,3 +16,14 @@ static func enemy_hp(base: int, act: int, boss := false) -> int:
 
 static func gold(base: int, act: int) -> int:
 	return roundi(base * (1.0 + GOLD * (act - 1)))
+
+
+## Enemies in an act's next fight room: act + 1, doubling with each fight already fought.
+static func fight_enemies(act: int, fights_done: int) -> int:
+	return mini(MAX_ENEMIES, (act + 1) << mini(fights_done, 8))
+
+
+static func waves(count: int) -> Array[int]:
+	if count <= WAVE_LIMIT:
+		return [count]
+	return [ceili(count / 2.0), floori(count / 2.0)]
