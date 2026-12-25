@@ -56,15 +56,20 @@ func _build() -> void:
 	scroll.custom_minimum_size = Vector2(720, 230)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_box.add_child(scroll)
-	var list := VBoxContainer.new()
+	var list := GridContainer.new()
+	list.columns = 2
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("h_separation", 16)
+	list.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(list)
 	for i in charms.size():
 		var c: Charm = charms[i]
-		list.add_child(UI.label("%d. %s" % [i + 1, c.charm_name], 17, 690, UI.GOLD, false))
-		list.add_child(UI.label(c.description, 15, 690, UI.DIM, false))
+		var entry := VBoxContainer.new()
+		entry.add_child(UI.label("%d. %s" % [i + 1, c.charm_name], 17, 336, UI.GOLD, false))
+		entry.add_child(UI.label(c.description, 15, 336, UI.DIM, false))
+		list.add_child(entry)
 	if charms.is_empty():
-		list.add_child(UI.label("No charms yet.", 15, 690, UI.DIM))
+		list.add_child(UI.label("No charms yet.", 15, 336, UI.DIM))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 12)

@@ -3,6 +3,7 @@ extends RefCounted
 
 const GOLD := Color(0.95, 0.8, 0.45)
 const DIM := Color(0.66, 0.64, 0.6)
+const VOID := Color(0.025, 0.022, 0.035) # clear colour; never the default grey
 
 
 static func label(text: String, size := 18, width := 0.0, color := Color(0.93, 0.91, 0.86), centered := true) -> Label:

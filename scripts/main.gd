@@ -23,6 +23,7 @@ const ROOM_SETS := preload("res://scripts/room_sets.gd")
 const ROOM_SET := preload("res://scripts/room_set.gd")
 const REWARD_SCREEN := preload("res://scripts/reward_screen.gd")
 const ACT_SCALING := preload("res://scripts/act_scaling.gd")
+const UI := preload("res://scripts/ui.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
@@ -86,6 +87,7 @@ func can_pause() -> bool:
 
 
 func _ready() -> void:
+	RenderingServer.set_default_clear_color(UI.VOID)
 	_camera = player.get_node("Camera2D")
 	player.hurt.connect(add_trauma.bind(0.55))
 	player.hurt.connect(Sfx.play.bind("player_hurt"))

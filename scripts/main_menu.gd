@@ -10,6 +10,11 @@ const CONTROLS := [
 	["1 / 2", "Pick a weapon"], ["R", "Reload"], ["E", "Interact"], ["Tab / I", "Inventory and pause"],
 ]
 
+# held here: a texture only loaded inside _draw is freed before it renders
+var _floor: Texture2D = load(Sprites.DIR + "floor_1.png")
+var _wall: Texture2D = load(Sprites.DIR + "wall_mid.png")
+var _banner: Texture2D = load(Sprites.DIR + "wall_banner_red.png")
+
 var play_button: Button
 var controls_popup: ColorRect
 
@@ -20,6 +25,7 @@ var _time := 0.0
 
 
 func _ready() -> void:
+	RenderingServer.set_default_clear_color(UI.VOID)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_glow = _radial(Color(1.0, 0.5, 0.15, 0.38), Color(1.0, 0.3, 0.05, 0.0))
@@ -61,7 +67,7 @@ func _ready() -> void:
 	fade.set_color(1, Color(1, 0.4, 0.3, 0.0))
 	_embers.color_ramp = fade
 	add_child(_embers)
-	var vignette := _radial(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.92))
+	var vignette := _radial(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.85))
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(vignette)
 	_build_menu()
@@ -152,12 +158,11 @@ func _draw() -> void:
 	var wall_h := ceilf(size.y * 0.36 / CELL) * CELL
 	var s := Sprites.SCALE
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
-	draw_texture_rect(load(Sprites.DIR + "floor_1.png"), Rect2(0, wall_h / s, size.x / s, (size.y - wall_h) / s), true, Color(0.3, 0.33, 0.46))
-	draw_texture_rect(load(Sprites.DIR + "wall_mid.png"), Rect2(0, 0, size.x / s, wall_h / s), true, Color(0.55, 0.45, 0.52))
+	draw_texture_rect(_floor, Rect2(0, wall_h / s, size.x / s, (size.y - wall_h) / s), true, Color(0.55, 0.6, 0.82))
+	draw_texture_rect(_wall, Rect2(0, 0, size.x / s, wall_h / s), true, Color(0.8, 0.66, 0.74))
 	draw_set_transform(Vector2.ZERO)
-	var banner: Texture2D = load(Sprites.DIR + "wall_banner_red.png")
 	for i in range(1, int(size.x / (CELL * 4))):
-		draw_texture_rect(banner, Rect2(i * CELL * 4, wall_h - CELL * 2, CELL, CELL), false)
+		draw_texture_rect(_banner, Rect2(i * CELL * 4, wall_h - CELL * 2, CELL, CELL), false)
 
 
 func _radial(inner: Color, outer: Color) -> TextureRect:
@@ -169,8 +174,11 @@ func _radial(inner: Color, outer: Color) -> TextureRect:
 	tex.fill = GradientTexture2D.FILL_RADIAL
 	tex.fill_from = Vector2(0.5, 0.5)
 	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 256
+	tex.height = 256
 	var rect := TextureRect.new()
 	rect.texture = tex
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
