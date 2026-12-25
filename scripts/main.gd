@@ -471,6 +471,7 @@ func _load_layout(layout: Dictionary) -> void:
 	for s: Dictionary in layout.get("solids", []):
 		var body: StaticBody2D = ROOM_SOLID.new()
 		body.rect = s.rect
+		body.position = s.rect.get_center() # before add_child, or physics sees it at the origin for a frame
 		body.kind = s.kind
 		body.tint = layout.get("look", {}).get("wall_tint", _theme.wall_tint)
 		add_child(body)
@@ -644,7 +645,8 @@ func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array
 	e.vulnerabilities = vuln
 	e.is_boss = boss
 	e.is_elite = elite
-	e.position = nav.random_open(player.global_position, 300.0)
+	var taken := _live_enemies().map(func(other: Node2D) -> Vector2: return other.position)
+	e.position = nav.random_open(player.global_position, 300.0, taken)
 	add_child(e)
 	e.died.connect(_on_enemy_died)
 	enemies_alive += 1

@@ -94,13 +94,14 @@ func steer(from: Vector2, to: Vector2, body_half: float) -> Vector2:
 	return from.direction_to(target)
 
 
-## Random walkable point at least min_dist from `avoid`, kept off the outer walls.
-func random_open(avoid: Vector2, min_dist: float) -> Vector2:
+## Random walkable point at least min_dist from `avoid`, kept off the outer walls and
+## `spacing` from each of `taken` (bodies spawned on top of each other get shoved into walls).
+func random_open(avoid: Vector2, min_dist: float, taken: Array = [], spacing := 64.0) -> Vector2:
 	var options: Array[Vector2] = []
 	for x in range(2, grid.region.size.x - 2):
 		for y in range(2, grid.region.size.y - 2):
 			var id := Vector2i(x, y)
 			var p := grid.get_point_position(id)
-			if not grid.is_point_solid(id) and p.distance_to(avoid) >= min_dist:
+			if not grid.is_point_solid(id) and p.distance_to(avoid) >= min_dist and taken.all(func(t: Vector2) -> bool: return p.distance_to(t) >= spacing):
 				options.append(p)
 	return options.pick_random() if not options.is_empty() else avoid

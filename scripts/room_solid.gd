@@ -9,7 +9,6 @@ var _tex: Texture2D
 
 
 func _ready() -> void:
-	position = rect.get_center()
 	var cs := CollisionShape2D.new()
 	var shp := RectangleShape2D.new()
 	shp.size = rect.size
