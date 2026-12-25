@@ -50,6 +50,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_camera = player.get_node("Camera2D")
 	player.hurt.connect(add_trauma.bind(0.55))
+	player.hurt.connect(Sfx.play.bind("player_hurt"))
 	deck.changed.connect(_show_active_weapon)
 	_show_active_weapon()
 	_build_arena()
@@ -184,6 +185,7 @@ func _try_fire() -> void:
 	if card == null:
 		return
 	_cooldown = 1.0 / maxf(card.fire_rate, 0.01)
+	Sfx.play("shot")
 	add_trauma(0.12)
 
 	var shot := {
@@ -246,6 +248,7 @@ func _apply_hit(enemy: Node, shot: Dictionary, src: Vector2) -> void:
 	}
 	var result := DamageCalc.calculate(shot.base, shot.dtype, player.charms, ctx)
 	enemy.take_damage(result, src)
+	Sfx.play("enemy_death" if enemy.dead else "hit")
 	var big: bool = result.was_boosted or result.was_vuln
 	if enemy.dead:
 		add_trauma(0.5)
@@ -465,6 +468,7 @@ func _pick(i: int) -> void:
 
 
 func _finish_reward() -> void:
+	Sfx.play("reward_pick")
 	_reward_open = false
 	$HUD/RewardOverlay.visible = false
 	_open_map()

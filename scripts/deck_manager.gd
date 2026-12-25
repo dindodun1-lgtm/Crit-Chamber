@@ -56,6 +56,7 @@ func start_reload(slot: int) -> void:
 	if reload_left[slot] > 0.0 or charges[slot] >= hand[slot].max_charges:
 		return
 	reload_left[slot] = RELOAD_TIME
+	Sfx.play("reload")
 	changed.emit()
 
 
