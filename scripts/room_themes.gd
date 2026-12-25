@@ -14,7 +14,7 @@ const ALL: Array[Dictionary] = [
 	},
 	{
 		"name": "mossy",
-		"floor_tint": Color(0.62, 1.12, 0.72),
+		"floor_tint": Color(0.8, 1.02, 0.62),
 		"wall_tint": Color(0.72, 1.0, 0.68),
 		"floor_tiles": [1, 1, 1, 2, 3, 4],
 		"faces": [{"tex": "wall_goo", "base": "wall_goo_base"}, {"tex": "wall_goo", "base": "wall_goo_base"}, {"tex": "wall_banner_green"}],

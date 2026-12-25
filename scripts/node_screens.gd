@@ -1,5 +1,5 @@
 extends Control
-## Shop, Event, Rest and end-of-run screens: a title over a column of buttons.
+## Shop, Event and Rest choice box: a title over a column of buttons.
 
 signal closed
 signal ambush # cursed chest released an enemy
@@ -18,16 +18,24 @@ var _stock: Array[Dictionary] = []
 func setup(main: Node) -> void:
 	_main = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.02, 0.04, 0.85)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
+	# a box on the right; main.gd pans the camera so the room stays in view on the left
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.anchor_left = 0.45
+	center.offset_bottom = -140.0 # clear of the weapon slots
 	add_child(center)
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.05, 0.08, 0.92)
+	sb.set_border_width_all(3)
+	sb.border_color = Color(0.45, 0.4, 0.47)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(18)
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 14)
-	center.add_child(_box)
+	panel.add_child(_box)
 	visible = false
 
 
@@ -138,9 +146,9 @@ func _unowned_charms() -> Array[Charm]:
 
 # --- Event
 
-func open_event() -> void:
+func open_event(kind: int) -> void:
 	var leave := {"text": "Leave", "action": _close}
-	match randi() % 3:
+	match kind: # rolled by main.gd, which builds the matching room
 		0:
 			_show("A cursed chest rattles in the dark.", [
 				{"text": "Open it (60%: +40 gold, 40%: something bursts out)", "action": _open_chest},

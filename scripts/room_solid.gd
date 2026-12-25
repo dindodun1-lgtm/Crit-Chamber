@@ -15,6 +15,8 @@ func _ready() -> void:
 	shp.size = rect.size
 	cs.shape = shp
 	add_child(cs)
+	if kind == "prop":
+		return # collider only: room_set.gd draws the art
 	var file: String = {"wall": "wall_mid", "column": "column", "crate": "crate"}[kind]
 	_tex = load(Sprites.DIR + file + ".png")
 	if kind != "crate":
@@ -24,6 +26,8 @@ func _ready() -> void:
 
 
 func _draw() -> void:
+	if _tex == null:
+		return
 	var top_left := -rect.size * 0.5
 	var cell := 16.0 * Sprites.SCALE
 	if kind == "wall":

@@ -2,6 +2,7 @@
 extends McpTestSuite
 
 const LAYOUTS := preload("res://scripts/room_layouts.gd")
+const SETS := preload("res://scripts/room_sets.gd")
 const NAV := preload("res://scripts/room_nav.gd")
 
 
@@ -20,7 +21,7 @@ func _nav(layout: Dictionary) -> RefCounted:
 
 
 func test_all_open_floor_reachable_from_spawn() -> void:
-	for layout: Dictionary in LAYOUTS.all():
+	for layout: Dictionary in LAYOUTS.all() + SETS.all():
 		var nav := _nav(layout)
 		var start: Vector2i = nav.cell_of(layout.spawn)
 		assert_false(nav.grid.is_point_solid(start), layout.name + ": spawn is inside a solid")
@@ -98,3 +99,16 @@ func test_solids_block_sight_and_paths_go_round() -> void:
 		if pos.distance_to(b) < 20.0:
 			break
 	assert_true(pos.distance_to(b) < 20.0, "never arrived")
+
+
+func test_stations_can_be_reached() -> void:
+	for layout: Dictionary in SETS.all():
+		var nav := _nav(layout)
+		var best := INF
+		for x in nav.grid.region.size.x:
+			for y in nav.grid.region.size.y:
+				var id := Vector2i(x, y)
+				if not nav.grid.is_point_solid(id):
+					best = minf(best, nav.grid.get_point_position(id).distance_to(layout.station.pos))
+		assert_true(best < 70.0, "%s: closest open floor is %d from the station" % [layout.name, best])
+		assert_true(layout.spawn.distance_to(layout.station.pos) > 85.0, layout.name + ": prompt shows at spawn")

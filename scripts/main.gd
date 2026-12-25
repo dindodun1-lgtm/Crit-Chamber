@@ -19,6 +19,8 @@ const ROOM_LAYOUTS := preload("res://scripts/room_layouts.gd")
 const ROOM_NAV := preload("res://scripts/room_nav.gd")
 const ROOM_THEMES := preload("res://scripts/room_themes.gd")
 const ROOM_DECOR := preload("res://scripts/room_decor.gd")
+const ROOM_SETS := preload("res://scripts/room_sets.gd")
+const ROOM_SET := preload("res://scripts/room_set.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
@@ -51,6 +53,9 @@ var _outer_walls: Array[Rect2] = []
 var _wall_bodies: Array[Node2D] = []
 var _theme: Dictionary = {}
 var _decor: Node2D
+var _set: Node2D # props and lights of a non-fight room, else null
+var _station_used := false
+var _event := 0
 
 const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
@@ -95,7 +100,7 @@ func _ready() -> void:
 	_screens = NODE_SCREENS.new()
 	_add_screen(_screens)
 	_screens.setup(self)
-	_screens.closed.connect(_open_map)
+	_screens.closed.connect(_on_screen_closed)
 	_screens.ambush.connect(_start_ambush)
 	_map = RUN_MAP.generate()
 	_open_map()
@@ -116,8 +121,6 @@ func _enter_node(index: int) -> void:
 	current_room = _path.size() + 1
 	_path.append(index)
 	_node_type = _map[current_room - 1][index].type
-	if _node_type != RUN_MAP.Type.FIGHT and _node_type != RUN_MAP.Type.BOSS:
-		_load_layout({})
 	match _node_type:
 		RUN_MAP.Type.FIGHT, RUN_MAP.Type.BOSS:
 			room_kills = 0
@@ -126,15 +129,57 @@ func _enter_node(index: int) -> void:
 			_place_player()
 			_spawn_room()
 		RUN_MAP.Type.SHOP:
+			_enter_set(ROOM_SETS.shop())
+		RUN_MAP.Type.EVENT:
+			_event = randi() % 3
+			_enter_set([ROOM_SETS.crypt(), ROOM_SETS.shrine(), ROOM_SETS.gambler()][_event])
+		RUN_MAP.Type.REST:
+			_enter_set(ROOM_SETS.camp(_theme.name))
+
+
+## Non-fight room: walk to the station and press E to open its choice box.
+func _enter_set(layout: Dictionary) -> void:
+	_station_used = false
+	_load_layout(layout)
+	_place_player()
+
+
+func _station_ready() -> bool:
+	return _set != null and not _station_used and not _map_screen.visible and _set.in_reach(player.global_position)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_E and _station_ready():
+		_open_station()
+
+
+func _open_station() -> void:
+	_station_used = true
+	player.set_physics_process(false)
+	_camera.position = Vector2(290, 0) # room on the left, box on the right
+	match _node_type:
+		RUN_MAP.Type.SHOP:
 			_screens.open_shop()
 		RUN_MAP.Type.EVENT:
-			_screens.open_event()
+			_screens.open_event(_event)
 		RUN_MAP.Type.REST:
 			_screens.open_rest()
 
 
+func _leave_station() -> void:
+	player.set_physics_process(true)
+	_camera.position = Vector2.ZERO
+
+
+func _on_screen_closed() -> void:
+	_leave_station()
+	_open_map()
+
+
 ## Cursed chest: one enemy, then straight back to the map with no reward.
 func _start_ambush() -> void:
+	_leave_station()
 	_ambushed = true
 	room_kills = 0
 	enemies_alive = 0
@@ -167,6 +212,8 @@ func _end_combat() -> void:
 
 func _process(delta: float) -> void:
 	_update_shake(delta)
+	if _set != null:
+		_set.show_prompt(_station_ready(), player.global_position)
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if player.hp <= 0 or not _in_combat:
 		return
@@ -353,25 +400,34 @@ func _load_layout(layout: Dictionary) -> void:
 		remove_child(n)
 		n.queue_free()
 	_solid_nodes.clear()
+	if _set != null:
+		remove_child(_set)
+		_set.queue_free()
+		_set = null
 	_layout = layout
 	var rects: Array[Rect2] = []
 	for s: Dictionary in layout.get("solids", []):
 		var body: StaticBody2D = ROOM_SOLID.new()
 		body.rect = s.rect
 		body.kind = s.kind
-		body.tint = _theme.wall_tint
+		body.tint = layout.get("look", {}).get("wall_tint", _theme.wall_tint)
 		add_child(body)
 		_solid_nodes.append(body)
 		rects.append(s.rect)
 	nav.setup(rects, _outer_walls)
+	if layout.has("station"):
+		_set = ROOM_SET.new()
+		add_child(_set)
+		_set.setup(layout)
 	_apply_theme()
 
 
 ## Same theme all act; floor pattern and wall art are rerolled for every room.
 func _apply_theme() -> void:
-	$Floor.setup(_theme, randi() % 1000)
+	var look: Dictionary = _theme.merged(_layout.get("look", {}), true)
+	$Floor.setup(look, randi() % 1000)
 	for w in _wall_bodies:
-		w.modulate = _theme.wall_tint
+		w.modulate = look.wall_tint
 	var faces: Array[Rect2] = [_outer_walls[0]]
 	var rects: Array[Rect2] = []
 	for s: Dictionary in _layout.get("solids", []):
@@ -379,7 +435,7 @@ func _apply_theme() -> void:
 		if s.kind == "wall":
 			faces.append(s.rect)
 	rects.append(_outer_walls[1])
-	_decor.setup(_theme, faces, rects)
+	_decor.setup(look, faces, rects)
 
 
 func _place_player() -> void:
