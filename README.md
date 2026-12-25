@@ -12,6 +12,8 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - Gungeon-style manual reload.
 - **Weapon upgrades** have two tracks. Damage: +1 per level, up to +3. Speed: 19% faster fire per level (compounding, up to +10), with one more charge and a quicker reload.
 - **Charms** (up to 5) apply left to right, then Resistance (×0.5) or Vulnerability (×2).
+- Enemies crouch and blink for about 0.2 s before they bite or fire: red for a bite, violet for a shot.
+- Charm chips in the top-left light up left to right as they apply to a hit.
 - Walls, pillars and crates block movement, shots and melee for both sides. Enemies path around them.
 
 ![Fighting with the Force Orb in a pillared room](GIFs/force_orb_combat.gif)
@@ -60,8 +62,8 @@ Open the project folder in **Godot 4.8** and press **F5**. The game starts at th
 | Path | Contents |
 |---|---|
 | `scenes/` | Main menu, game, player and enemy scenes |
-| `scripts/` | Game code. `main.gd` runs the room flow; `act_scaling.gd` holds enemy counts, wave timing and per-act scaling; `room_layouts.gd` and `room_themes.gd` hold room data |
-| `assets/` | 0x72 Dungeon Tileset II, UI theme and placeholder sounds |
+| `scripts/` | Game code. `main.gd` runs the room flow; `act_scaling.gd` holds enemy counts, wave timing and per-act scaling; `room_layouts.gd` and `room_themes.gd` hold room data; `fx.gd` draws all combat effects |
+| `assets/` | 0x72 Dungeon Tileset II, UI theme and placeholder sounds. `assets/fx/` holds our own effect sprites, drawn by `tools/make_fx.py` |
 | `tests/` | Unit tests, run with the test runner of the Godot AI plugin in `addons/` |
 | `docs/superpowers/` | Design specs and plans for each phase |
 

@@ -52,6 +52,11 @@ func refresh() -> void:
 	_weapons.refresh()
 
 
+## Slots of the Charms that shaped a hit, left to right.
+func charms_fired(slots: Array[int]) -> void:
+	_status.pulse(slots)
+
+
 func _on_player_died() -> void:
 	inventory.close()
 	show_end("GAME OVER", "You reached Act %d, room %d." % [get_parent().act, get_parent().current_room], [

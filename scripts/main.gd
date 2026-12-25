@@ -2,7 +2,6 @@ extends Node2D
 
 const BOLT_SPEED := 900.0
 const BOLT_LIFE := 0.6
-const MELEE_LIFE := 0.12
 const MELEE_REACH := 60.0
 const FAST_RATE := 3.0 # shots per second
 const ENEMY_BOLT_LIFE := 3.0
@@ -26,6 +25,8 @@ const REWARD_SCREEN := preload("res://scripts/reward_screen.gd")
 const ACT_SCALING := preload("res://scripts/act_scaling.gd")
 const UI := preload("res://scripts/ui.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
+const FX := preload("res://scripts/fx.gd")
+const ENEMY_BOLT_COLOR := Color(0.8, 0.4, 1.0)
 
 var room_kills := 0
 var current_room := 1 # map column, 1-based
@@ -49,6 +50,7 @@ var _cooldown := 0.0
 var _attacks: Array[Dictionary] = []
 var _enemy_bolts: Array[Dictionary] = []
 var _camera: Camera2D
+var fx: Node2D # effects; also used by enemies
 var _trauma := 0.0
 var _hitstop_id := 0
 var nav := ROOM_NAV.new() # read by enemies
@@ -97,6 +99,9 @@ func _ready() -> void:
 	_camera = player.get_node("Camera2D")
 	player.hurt.connect(add_trauma.bind(0.55))
 	player.hurt.connect(Sfx.play.bind("player_hurt"))
+	fx = FX.new()
+	add_child(fx)
+	player.fx = fx
 	deck.changed.connect(_show_active_weapon)
 	_show_active_weapon()
 	y_sort_enabled = true # columns and characters overlap by depth
@@ -276,6 +281,7 @@ func _descend() -> void:
 
 func _process(delta: float) -> void:
 	_update_shake(delta)
+	player.reloading = deck.reload_left[deck.active_slot] > 0.0
 	if _set != null:
 		_set.show_prompt(_station_ready(), player.global_position)
 	_cooldown = maxf(_cooldown - delta, 0.0)
@@ -309,7 +315,7 @@ func _show_active_weapon() -> void:
 
 func spawn_enemy_bolt(pos: Vector2, dir: Vector2, speed: float) -> void:
 	var rect := ColorRect.new()
-	rect.color = Color(0.8, 0.4, 1.0)
+	rect.color = ENEMY_BOLT_COLOR
 	rect.size = Vector2(10, 10)
 	add_child(rect)
 	rect.global_position = pos - rect.size * 0.5
@@ -341,6 +347,9 @@ func _try_fire() -> void:
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
 
+	var melee := card.attack_style == WeaponCard.AttackStyle.MELEE_SLASH
+	if not melee:
+		fx.muzzle(player.muzzle(dir), dir, shot.color)
 	match card.attack_style:
 		WeaponCard.AttackStyle.MELEE_SLASH:
 			_spawn_melee(origin, dir, shot)
@@ -349,22 +358,19 @@ func _try_fire() -> void:
 		WeaponCard.AttackStyle.SPREAD:
 			for a in [-0.3, 0.0, 0.3]:
 				_spawn_bolt(origin, dir.rotated(a), shot)
+	player.play_attack(melee, card.shot_interval())
 
 
 func _spawn_melee(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	var reach := MELEE_REACH + 24.0
-	var clear := nav.hit_t(origin, origin + dir * reach) * reach - 24.0 # stop the slash at solids
-	var rect := ColorRect.new()
-	rect.color = Color(shot.color, 0.9)
-	rect.size = Vector2(clampf(clear, 0.0, MELEE_REACH), 12)
-	rect.pivot_offset = Vector2(0, 6)
-	rect.rotation = dir.angle()
-	add_child(rect)
-	rect.global_position = origin + dir * 24.0 - rect.pivot_offset
-	_attacks.append({"node": rect, "vel": Vector2.ZERO, "life": MELEE_LIFE})
+	var clear := nav.hit_t(origin, origin + dir * reach) * reach
+	fx.slash(origin, dir, shot.color, player.swing_side() < 0.0, minf(reach - clear, 36.0))
+	if clear < reach - 0.5:
+		fx.impact(origin + dir * clear, -dir, shot.color)
 	for e in _live_enemies():
 		var to: Vector2 = e.global_position - origin
 		if to.length() <= MELEE_REACH + e.hit_radius - 8.0 and to.normalized().dot(dir) > 0.6 and not nav.blocked(origin, e.global_position):
+			fx.impact(e.global_position - to.normalized() * e.hit_radius * 0.5, to.normalized(), shot.color, true)
 			_apply_hit(e, shot, origin)
 
 
@@ -389,6 +395,8 @@ func _apply_hit(enemy: Node, shot: Dictionary, src: Vector2) -> void:
 	}
 	var result := DamageCalc.calculate(shot.base, shot.dtype, player.charms, ctx)
 	enemy.take_damage(result, src)
+	if not result.charms_fired.is_empty():
+		$HUD.charms_fired(result.charms_fired)
 	Sfx.play("enemy_death" if enemy.dead else "hit")
 	var big: bool = result.was_boosted or result.was_vuln
 	if enemy.dead:
@@ -475,6 +483,7 @@ func _load_layout(layout: Dictionary) -> void:
 		remove_child(_set)
 		_set.queue_free()
 		_set = null
+	fx.clear()
 	_layout = layout
 	var rects: Array[Rect2] = []
 	for s: Dictionary in layout.get("solids", []):
@@ -548,12 +557,16 @@ func _update_attacks(delta: float) -> void:
 			var c: Vector2 = node.global_position + node.pivot_offset
 			# swept from the last position, so a fast bolt can't skip through a solid
 			var t := nav.hit_t(a["last"], c)
+			var heading: Vector2 = (a["vel"] as Vector2).normalized()
 			if t < 1.0:
 				c = (a["last"] as Vector2).lerp(c, t)
 				a["life"] = 0.0
+				fx.impact(c, -heading, a["shot"].color)
+			fx.trail(a["last"], c, a["shot"].color)
 			a["last"] = c
 			for e in _live_enemies():
 				if c.distance_to(e.global_position) < e.hit_radius:
+					fx.impact(c, heading, a["shot"].color, true)
 					_apply_hit(e, a["shot"], c)
 					a["life"] = 0.0
 					break
@@ -571,9 +584,11 @@ func _update_enemy_bolts(delta: float) -> void:
 		var c: Vector2 = node.global_position + node.size * 0.5
 		if nav.blocked(b["last"], c):
 			b["life"] = 0.0
+			fx.impact(b["last"], -(b["vel"] as Vector2).normalized(), ENEMY_BOLT_COLOR)
 		b["last"] = c
 		var hit: bool = b["life"] > 0.0 and c.distance_to(player.global_position) < ENEMY_BOLT_REACH
 		if hit:
+			fx.impact(c, (b["vel"] as Vector2).normalized(), ENEMY_BOLT_COLOR, true)
 			player.take_hit(1)
 		if hit or b["life"] <= 0.0:
 			node.queue_free()

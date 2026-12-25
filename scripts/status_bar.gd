@@ -12,6 +12,11 @@ var _hp_text: Label
 var _chips: HFlowContainer
 var _hint: Label
 var _shown: Array = []
+var _chip_tweens: Dictionary = {} # slot -> Tween
+
+const CHIP := Color(0.16, 0.13, 0.2)
+const CHIP_TEXT := Color(0.93, 0.91, 0.86)
+const CHIP_STEP := 0.055 # seconds between chips, so the chain reads left to right
 
 
 func setup(main: Node) -> void:
@@ -76,15 +81,41 @@ func refresh() -> void:
 		return
 	_shown = names
 	UI.clear(_chips)
+	_chip_tweens.clear()
 	for n: String in names:
 		var chip := Label.new()
 		chip.text = n
 		chip.add_theme_font_size_override("font_size", 12)
-		var sb := _box(Color(0.16, 0.13, 0.2))
+		chip.add_theme_color_override("font_color", CHIP_TEXT)
+		var sb := _box(CHIP)
 		sb.content_margin_left = 8
 		sb.content_margin_right = 8
 		chip.add_theme_stylebox_override("normal", sb)
 		_chips.add_child(chip)
+
+
+## Bounces and lights the given slots one after another. A chip already mid-bounce
+## finishes first, so rapid fire keeps the whole chain rolling instead of restarting it.
+func pulse(slots: Array[int]) -> void:
+	for rank in slots.size():
+		var slot := slots[rank]
+		if slot >= _chips.get_child_count():
+			continue
+		var running: Tween = _chip_tweens.get(slot)
+		if running != null and running.is_running():
+			continue
+		var chip: Label = _chips.get_child(slot)
+		var sb: StyleBoxFlat = chip.get_theme_stylebox("normal")
+		chip.pivot_offset = chip.size * 0.5
+		var tw := chip.create_tween()
+		_chip_tweens[slot] = tw
+		tw.tween_interval(maxf(rank * CHIP_STEP, 0.001))
+		tw.tween_property(chip, "scale", Vector2(1.28, 1.28), 0.05).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sb, "bg_color", UI.GOLD, 0.04)
+		tw.parallel().tween_property(chip, "theme_override_colors/font_color", CHIP, 0.04)
+		tw.tween_property(chip, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sb, "bg_color", CHIP, 0.22)
+		tw.parallel().tween_property(chip, "theme_override_colors/font_color", CHIP_TEXT, 0.12)
 
 
 func _box(color: Color) -> StyleBoxFlat:
