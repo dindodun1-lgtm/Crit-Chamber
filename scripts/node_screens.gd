@@ -10,6 +10,8 @@ const REST_HEAL := 3
 const UPGRADE_DMG := 2
 const MAX_CHARMS := 5
 
+const UI := preload("res://scripts/ui.gd")
+
 var _main: Node
 var _box: VBoxContainer
 var _stock: Array[Dictionary] = []
@@ -18,44 +20,17 @@ var _stock: Array[Dictionary] = []
 func setup(main: Node) -> void:
 	_main = main
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# a box on the right; main.gd pans the camera so the room stays in view on the left
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.anchor_left = 0.45
-	center.offset_bottom = -140.0 # clear of the weapon slots
-	add_child(center)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.05, 0.08, 0.92)
-	sb.set_border_width_all(3)
-	sb.border_color = Color(0.45, 0.4, 0.47)
-	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", sb)
-	center.add_child(panel)
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 14)
-	panel.add_child(_box)
+	_box = UI.popup(self, 0.45) # on the right; main.gd pans the camera so the room stays in view
 	visible = false
 
 
 ## options: [{"text", "action": Callable, "disabled" (optional)}]
 func _show(title: String, options: Array) -> void:
-	for child in _box.get_children():
-		_box.remove_child(child)
-		child.queue_free()
-	var label := Label.new()
-	label.text = title
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 28)
-	_box.add_child(label)
+	UI.clear(_box)
+	_box.add_child(UI.label(title, 26, 520, UI.GOLD))
 	for o: Dictionary in options:
-		var b := Button.new()
-		b.text = o.text
+		var b := UI.button(o.text, o.action)
 		b.disabled = o.get("disabled", false)
-		b.custom_minimum_size = Vector2(560, 52)
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(o.action)
 		_box.add_child(b)
 	visible = true
 

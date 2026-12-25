@@ -40,11 +40,6 @@ func open(map: Array, path: Array[int]) -> void:
 			if c < path.size() and path[c] == i:
 				b.add_theme_color_override("font_disabled_color", Color(1.0, 0.85, 0.2))
 			b.pressed.connect(picked.emit.bind(i))
-			for state: String in ["normal", "hover", "pressed", "disabled"]:
-				var sb := StyleBoxFlat.new()
-				sb.bg_color = Color(0.3, 0.3, 0.4) if state == "hover" else Color(0.2, 0.2, 0.27) if state != "disabled" else Color(0.09, 0.09, 0.12)
-				sb.set_corner_radius_all(6)
-				b.add_theme_stylebox_override(state, sb)
 			add_child(b)
 			col.append(b)
 		_buttons.append(col)

@@ -4,18 +4,25 @@ extends Node2D
 const HALF := Vector2(640, 460)
 const MARGIN := 80.0
 const CELL := 16.0 * Sprites.SCALE
+const BACKDROP := Vector2(2400, 1600) # rock beyond the walls, so no window shape shows a void
 
 var _tiles: Array[Texture2D] = []
 var _tint := Color.WHITE
+var _rock_tint := Color.WHITE
+var _rock: Texture2D
 var _seed := 0 # shifts the pattern, so rooms of one theme differ
 
 
 func _ready() -> void:
 	z_index = -2
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_rock = load(Sprites.DIR + "wall_mid.png")
 
 
 func setup(theme: Dictionary, pattern: int) -> void:
 	_tint = theme.floor_tint
+	_rock_tint = (theme.wall_tint as Color) * 0.3
+	_rock_tint.a = 1.0
 	_seed = pattern
 	_tiles.clear()
 	for i: int in theme.floor_tiles:
@@ -26,6 +33,9 @@ func setup(theme: Dictionary, pattern: int) -> void:
 func _draw() -> void:
 	if _tiles.is_empty():
 		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(Sprites.SCALE, Sprites.SCALE))
+	draw_texture_rect(_rock, Rect2(-BACKDROP / Sprites.SCALE, BACKDROP * 2.0 / Sprites.SCALE), true, _rock_tint)
+	draw_set_transform(Vector2.ZERO)
 	var ext := HALF + Vector2(MARGIN, MARGIN)
 	var origin := -ext
 	var cols := int(ceil(ext.x * 2.0 / CELL))

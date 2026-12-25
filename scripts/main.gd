@@ -21,6 +21,7 @@ const ROOM_THEMES := preload("res://scripts/room_themes.gd")
 const ROOM_DECOR := preload("res://scripts/room_decor.gd")
 const ROOM_SETS := preload("res://scripts/room_sets.gd")
 const ROOM_SET := preload("res://scripts/room_set.gd")
+const REWARD_SCREEN := preload("res://scripts/reward_screen.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
@@ -31,6 +32,7 @@ var _node_type := RUN_MAP.Type.FIGHT
 var _in_combat := false
 var _map_screen: Control
 var _screens: Control
+var _reward: ColorRect
 var _ambushed := false
 var gold := 0
 var enemies_alive := 0
@@ -60,6 +62,7 @@ var _event := 0
 const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
 const SHAKE_MAX_OFFSET := 14.0
+const CAMERA_PAD := Vector2(200, 120) # how far past the walls the view may go
 
 
 func _exit_tree() -> void:
@@ -88,12 +91,6 @@ func _ready() -> void:
 	whetstone.value = 2.0
 	var starting_charms: Array[Charm] = [lucky, whetstone]
 	player.charms = starting_charms
-	$HUD/RewardOverlay/Center/Box/Pick1.pressed.connect(_pick.bind(0))
-	$HUD/RewardOverlay/Center/Box/Pick2.pressed.connect(_pick.bind(1))
-	$HUD/RewardOverlay/Center/Box/Pick3.pressed.connect(_pick.bind(2))
-	for i in 3:
-		$HUD/RewardOverlay/Center/Box/SlotBox.get_node("Slot%d" % (i + 1)).pressed.connect(_equip_pending.bind(i))
-	$HUD/RewardOverlay/Center/Box/SlotBox/Cancel.pressed.connect(_hide_slot_step)
 	_map_screen = MAP_SCREEN.new()
 	_add_screen(_map_screen)
 	_map_screen.picked.connect(_enter_node)
@@ -102,6 +99,16 @@ func _ready() -> void:
 	_screens.setup(self)
 	_screens.closed.connect(_on_screen_closed)
 	_screens.ambush.connect(_start_ambush)
+	_reward = REWARD_SCREEN.new()
+	$HUD.add_child(_reward)
+	_reward.picked.connect(_pick)
+	_reward.slot_chosen.connect(_equip_pending)
+	var edge := ARENA_HALF + Vector2(WALL_T, WALL_T) + CAMERA_PAD
+	_camera.limit_left = int(-edge.x)
+	_camera.limit_right = int(edge.x)
+	_camera.limit_top = int(-edge.y)
+	_camera.limit_bottom = int(edge.y)
+	_camera.limit_smoothed = true
 	_map = RUN_MAP.generate()
 	_open_map()
 
@@ -206,8 +213,7 @@ func _end_combat() -> void:
 	else:
 		var earned := randi_range(20, 30)
 		gold += earned
-		$HUD/RewardOverlay/Center/Box/Title.text = "Room Cleared! +%d gold. Choose a reward" % earned
-		_open_reward()
+		_open_reward("Room Cleared! +%d gold. Choose a reward" % earned)
 
 
 func _process(delta: float) -> void:
@@ -581,7 +587,7 @@ func _random_types(count: int) -> Array[int]:
 	return out
 
 
-func _open_reward() -> void:
+func _open_reward(heading: String) -> void:
 	_reward_open = true
 
 	var weapons: Array[WeaponCard] = ContentPool.draftable_weapons()
@@ -594,19 +600,18 @@ func _open_reward() -> void:
 		if not owned.has(c.charm_name):
 			avail.append(c)
 
-	var box := $HUD/RewardOverlay/Center/Box
 	_reward_options = [{"kind": "weapon", "item": w}]
-	box.get_node("Pick1").text = "+ Weapon: %s (%s, %d dmg, %d charges)" % [w.card_name, WeaponCard.DamageType.keys()[w.damage_type].capitalize(), w.base_damage, w.max_charges]
+	var texts: Array[String] = ["+ Weapon: %s (%s, %d dmg, %d charges)" % [w.card_name, WeaponCard.DamageType.keys()[w.damage_type].capitalize(), w.base_damage, w.max_charges]]
 	if player.charms.size() < 5 and not avail.is_empty():
 		var ch: Charm = avail.pick_random()
 		_reward_options.append({"kind": "charm", "item": ch})
-		box.get_node("Pick2").text = "+ Charm: %s (%s)" % [ch.charm_name, ch.description]
+		texts.append("+ Charm: %s (%s)" % [ch.charm_name, ch.description])
 	else:
 		_reward_options.append({"kind": "max_hp"})
-		box.get_node("Pick2").text = "+3 Max HP and heal 3"
+		texts.append("+3 Max HP and heal 3")
 	_reward_options.append({"kind": "heal"})
-	box.get_node("Pick3").text = "Heal +2 HP"
-	$HUD/RewardOverlay.visible = true
+	texts.append("Heal +2 HP")
+	_reward.open(heading, texts)
 
 
 func _pick(i: int) -> void:
@@ -615,7 +620,8 @@ func _pick(i: int) -> void:
 	var opt: Dictionary = _reward_options[i]
 	match opt.kind:
 		"weapon":
-			_show_slot_step(opt.item)
+			_pending_weapon = opt.item
+			_reward.show_slots(deck.hand, opt.item)
 			return
 		"charm":
 			player.charms.append(opt.item)
@@ -630,38 +636,12 @@ func _pick(i: int) -> void:
 func _finish_reward() -> void:
 	Sfx.play("reward_pick")
 	_reward_open = false
-	$HUD/RewardOverlay.visible = false
-	_open_map()
-
-
-func _show_slot_step(w: WeaponCard) -> void:
-	_pending_weapon = w
-	var box := $HUD/RewardOverlay/Center/Box
-	box.get_node("Title").visible = false
-	for n in ["Pick1", "Pick2", "Pick3"]:
-		box.get_node(n).visible = false
-	box.get_node("SlotBox").visible = true
-	var match_slot := -1
-	for i in 3:
-		if deck.hand[i].damage_type == w.damage_type:
-			match_slot = i
-	for i in 3:
-		var b: Button = box.get_node("SlotBox/Slot%d" % (i + 1))
-		b.text = "Slot %d: %s" % [i + 1, deck.hand[i].card_name]
-		b.disabled = match_slot != -1 and i != match_slot
-
-
-func _hide_slot_step() -> void:
 	_pending_weapon = null
-	var box := $HUD/RewardOverlay/Center/Box
-	box.get_node("SlotBox").visible = false
-	box.get_node("Title").visible = true
-	for n in ["Pick1", "Pick2", "Pick3"]:
-		box.get_node(n).visible = true
+	_reward.visible = false
+	_open_map()
 
 
 func _equip_pending(slot: int) -> void:
 	if _pending_weapon == null or not deck.equip(slot, _pending_weapon):
 		return
-	_hide_slot_step()
 	_finish_reward()
