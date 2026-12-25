@@ -12,9 +12,16 @@ const ENEMY_BOLT_LIFE := 3.0
 
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const WALL_TILES := preload("res://scripts/wall_tiles.gd")
+const RUN_MAP := preload("res://scripts/run_map.gd")
+const MAP_SCREEN := preload("res://scripts/map_screen.gd")
 
 var room_kills := 0
-var current_room := 1
+var current_room := 1 # map column, 1-based
+var _map: Array = []
+var _path: Array[int] = []
+var _node_type := RUN_MAP.Type.FIGHT
+var _in_combat := false
+var _map_screen: Control
 var enemies_alive := 0
 var _reward_open := false
 var _reward_options: Array = []
@@ -58,13 +65,53 @@ func _ready() -> void:
 	for i in 3:
 		$HUD/RewardOverlay/Center/Box/SlotBox.get_node("Slot%d" % (i + 1)).pressed.connect(_equip_pending.bind(i))
 	$HUD/RewardOverlay/Center/Box/SlotBox/Cancel.pressed.connect(_hide_slot_step)
-	_spawn_room()
+	_map_screen = MAP_SCREEN.new()
+	_add_screen(_map_screen)
+	_map_screen.picked.connect(_enter_node)
+	_map = RUN_MAP.generate()
+	_open_map()
+
+
+## Screens sit under the Info label and weapon slots so both stay readable.
+func _add_screen(screen: Control) -> void:
+	$HUD.add_child(screen)
+	$HUD.move_child(screen, 0)
+
+
+func _open_map() -> void:
+	_map_screen.open(_map, _path)
+
+
+func _enter_node(index: int) -> void:
+	_map_screen.visible = false
+	current_room = _path.size() + 1
+	_path.append(index)
+	_node_type = _map[current_room - 1][index].type
+	match _node_type:
+		RUN_MAP.Type.FIGHT, RUN_MAP.Type.BOSS:
+			room_kills = 0
+			_in_combat = true
+			_spawn_room()
+		_:
+			_open_map()
+
+
+## Deferred from the last kill, so it never clears arrays that are being iterated.
+func _end_combat() -> void:
+	_in_combat = false
+	for a in _attacks:
+		a["node"].queue_free()
+	_attacks.clear()
+	for b in _enemy_bolts:
+		b["node"].queue_free()
+	_enemy_bolts.clear()
+	_open_reward()
 
 
 func _process(delta: float) -> void:
 	_update_shake(delta)
 	_cooldown = maxf(_cooldown - delta, 0.0)
-	if player.hp <= 0 or _reward_open:
+	if player.hp <= 0 or not _in_combat:
 		return
 
 	if Input.is_action_just_pressed("slot_1"):
@@ -238,7 +285,7 @@ func _on_enemy_died() -> void:
 	room_kills += 1
 	enemies_alive -= 1
 	if enemies_alive <= 0:
-		_open_reward()
+		_end_combat.call_deferred()
 
 
 func _update_attacks(delta: float) -> void:
@@ -275,7 +322,7 @@ func _update_enemy_bolts(delta: float) -> void:
 
 func _spawn_room() -> void:
 	enemies_alive = 0
-	if current_room % 3 == 0:
+	if _node_type == RUN_MAP.Type.BOSS:
 		var bt: Array[int] = _random_types(2)
 		var boss_res: Array[int] = [bt[0]]
 		var boss_vuln: Array[int] = [bt[1]]
@@ -334,9 +381,6 @@ func _random_types(count: int) -> Array[int]:
 
 func _open_reward() -> void:
 	_reward_open = true
-	for b in _enemy_bolts:
-		b["node"].queue_free()
-	_enemy_bolts.clear()
 
 	var weapons: Array[WeaponCard] = ContentPool.draftable_weapons()
 	var w: WeaponCard = weapons.pick_random()
@@ -384,9 +428,7 @@ func _pick(i: int) -> void:
 func _finish_reward() -> void:
 	_reward_open = false
 	$HUD/RewardOverlay.visible = false
-	current_room += 1
-	room_kills = 0
-	_spawn_room()
+	_open_map()
 
 
 func _show_slot_step(w: WeaponCard) -> void:
