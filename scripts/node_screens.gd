@@ -10,6 +10,7 @@ const REST_HEAL := 3
 const UPGRADE_DMG := 2
 const MAX_CHARMS := 5
 
+const ACT_SCALING := preload("res://scripts/act_scaling.gd")
 const UI := preload("res://scripts/ui.gd")
 
 var _main: Node
@@ -126,7 +127,7 @@ func open_event(kind: int) -> void:
 	match kind: # rolled by main.gd, which builds the matching room
 		0:
 			_show("A cursed chest rattles in the dark.", [
-				{"text": "Open it (60%: +40 gold, 40%: something bursts out)", "action": _open_chest},
+				{"text": "Open it (60%%: +%d gold, 40%%: something bursts out)" % ACT_SCALING.gold(40, _main.act), "action": _open_chest},
 				leave,
 			])
 		1:
@@ -146,8 +147,9 @@ func open_event(kind: int) -> void:
 
 func _open_chest() -> void:
 	if randf() < 0.6:
-		_main.gold += 40
-		_result("Gold! +40")
+		var found := ACT_SCALING.gold(40, _main.act)
+		_main.gold += found
+		_result("Gold! +%d" % found)
 	else:
 		visible = false
 		ambush.emit()

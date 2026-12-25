@@ -9,4 +9,4 @@
 - [x] 2. Two weapon slots, swap input, compact weapon widget.
 - [x] 3. Status bar and Tab/I inventory.
 - [x] 4. Main menu and end screens.
-- [ ] 5. Acts (`act_scaling.gd`, tests).
+- [x] 5. Acts (`act_scaling.gd`, tests).

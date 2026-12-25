@@ -22,6 +22,7 @@ const ROOM_DECOR := preload("res://scripts/room_decor.gd")
 const ROOM_SETS := preload("res://scripts/room_sets.gd")
 const ROOM_SET := preload("res://scripts/room_set.gd")
 const REWARD_SCREEN := preload("res://scripts/reward_screen.gd")
+const ACT_SCALING := preload("res://scripts/act_scaling.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
@@ -226,14 +227,40 @@ func _end_combat() -> void:
 		_open_map()
 	elif _node_type == RUN_MAP.Type.BOSS:
 		_run_over = true
-		$HUD.show_end("ACT CLEARED", "", [
-			{"text": "Retry", "action": get_tree().reload_current_scene},
-			{"text": "Main Menu", "action": to_menu},
-		])
+		_clear_act()
 	else:
-		var earned := randi_range(20, 30)
+		var earned := ACT_SCALING.gold(randi_range(20, 30), act)
 		gold += earned
 		_open_reward("Room Cleared! +%d gold. Choose a reward" % earned)
+
+
+func _clear_act() -> void:
+	player.set_physics_process(false)
+	var victory := act == ACT_SCALING.FINAL_ACT
+	$HUD.show_end("VICTORY" if victory else "ACT %d CLEARED" % act,
+		"All %d acts conquered. The dungeon goes on, if you dare." % act if victory else "Descending heals 2 HP. You keep your weapons, charms and gold.",
+		[
+			{"text": "Descend to Act %d%s" % [act + 1, " (endless)" if victory else ""], "action": _descend},
+			{"text": "Main Menu", "action": to_menu},
+		])
+
+
+## Next act: same build, new theme and map, back to the first column.
+func _descend() -> void:
+	$HUD.end_screen.visible = false
+	act += 1
+	_run_over = false
+	player.hp = mini(player.hp + 2, player.max_hp)
+	player.set_physics_process(true)
+	_theme = ROOM_THEMES.next()
+	_path.clear()
+	current_room = 1
+	_last_kind = ""
+	_last_mix = ""
+	_load_layout({})
+	_place_player()
+	_map = RUN_MAP.generate()
+	_open_map()
 
 
 func _process(delta: float) -> void:
@@ -586,7 +613,7 @@ func _spawn_typed(type: int, hp: int, speed: float, elite := false) -> void:
 func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array[int], boss: bool, elite := false) -> void:
 	var e = ENEMY_SCENE.instantiate()
 	e.enemy_type = type
-	e.max_hp = hp
+	e.max_hp = ACT_SCALING.enemy_hp(hp, act, boss)
 	e.move_speed = speed
 	e.resistances = res
 	e.vulnerabilities = vuln
