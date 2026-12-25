@@ -20,13 +20,6 @@ script = ExtResource("3_deck")
 [node name="HUD" type="CanvasLayer" parent="." unique_id=425836393]
 script = ExtResource("4_hud")
 
-[node name="Info" type="Label" parent="HUD" unique_id=158117639]
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 400.0
-offset_bottom = 80.0
-theme_override_font_sizes/font_size = 20
-
 [node name="GameOver" type="ColorRect" parent="HUD" unique_id=1895226672]
 visible = false
 anchors_preset = 15

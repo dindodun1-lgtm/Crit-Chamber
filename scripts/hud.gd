@@ -3,13 +3,15 @@ extends CanvasLayer
 @onready var deck = get_node("../DeckManager")
 @onready var player = get_node("../Player")
 const WEAPON_WIDGET := preload("res://scripts/weapon_widget.gd")
+const STATUS_BAR := preload("res://scripts/status_bar.gd")
+const INVENTORY := preload("res://scripts/inventory.gd")
 
-@onready var info: Label = $Info
 @onready var game_over: Control = $GameOver
 
 var _over := false
 var _weapons: VBoxContainer
-var _info_bg := ColorRect.new()
+var _status: PanelContainer
+var inventory: ColorRect
 
 
 func _ready() -> void:
@@ -17,12 +19,19 @@ func _ready() -> void:
 	add_child(_weapons)
 	_weapons.setup(deck)
 	move_child(_weapons, 0)
-	_info_bg.color = Color(0.03, 0.03, 0.05, 0.8)
-	add_child(_info_bg)
-	move_child(_info_bg, info.get_index())
 	player.died.connect(_on_player_died)
 	game_over.visible = false
-	refresh()
+
+
+
+## Called by main once its screens exist, so these draw above them.
+func build(main: Node) -> void:
+	_status = STATUS_BAR.new()
+	add_child(_status)
+	_status.setup(main)
+	inventory = INVENTORY.new()
+	add_child(inventory)
+	inventory.setup(main)
 
 
 func _process(_delta: float) -> void:
@@ -30,14 +39,9 @@ func _process(_delta: float) -> void:
 
 
 func refresh() -> void:
-	var names: Array = []
-	for c in player.charms:
-		names.append(c.charm_name)
-	var room: int = get_parent().get("current_room")
-	var gold: int = get_parent().get("gold")
-	info.text = "Room %d    Gold: %d\nHP: %d/%d\nCharms: %s" % [room, gold, player.hp, player.max_hp, ", ".join(names)]
-	_info_bg.position = info.position - Vector2(8, 6)
-	_info_bg.size = info.get_minimum_size() + Vector2(16, 12)
+	if _status == null:
+		return
+	_status.refresh()
 	var map: Control = get_parent().get("_map_screen")
 	_weapons.visible = map == null or not map.visible
 	_weapons.refresh()

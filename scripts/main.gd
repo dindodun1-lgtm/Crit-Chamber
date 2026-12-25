@@ -26,6 +26,8 @@ const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
 var current_room := 1 # map column, 1-based
+var act := 1
+var _run_over := false
 var _map: Array = []
 var _path: Array[int] = []
 var _node_type := RUN_MAP.Type.FIGHT
@@ -67,6 +69,12 @@ const CAMERA_PAD := Vector2(200, 120) # how far past the walls the view may go
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	get_tree().paused = false
+
+
+## The pause sheet is off once the run has ended.
+func can_pause() -> bool:
+	return player.hp > 0 and not _run_over
 
 
 func _ready() -> void:
@@ -109,6 +117,7 @@ func _ready() -> void:
 	_camera.limit_top = int(-edge.y)
 	_camera.limit_bottom = int(edge.y)
 	_camera.limit_smoothed = true
+	$HUD.build(self)
 	_map = RUN_MAP.generate()
 	_open_map()
 
@@ -209,6 +218,7 @@ func _end_combat() -> void:
 		_ambushed = false
 		_open_map()
 	elif _node_type == RUN_MAP.Type.BOSS:
+		_run_over = true
 		$HUD.show_end("ACT CLEARED\nPress Enter or Click to start a new run")
 	else:
 		var earned := randi_range(20, 30)
