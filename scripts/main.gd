@@ -14,6 +14,7 @@ const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const WALL_TILES := preload("res://scripts/wall_tiles.gd")
 const RUN_MAP := preload("res://scripts/run_map.gd")
 const MAP_SCREEN := preload("res://scripts/map_screen.gd")
+const NODE_SCREENS := preload("res://scripts/node_screens.gd")
 
 var room_kills := 0
 var current_room := 1 # map column, 1-based
@@ -22,6 +23,9 @@ var _path: Array[int] = []
 var _node_type := RUN_MAP.Type.FIGHT
 var _in_combat := false
 var _map_screen: Control
+var _screens: Control
+var _ambushed := false
+var gold := 0
 var enemies_alive := 0
 var _reward_open := false
 var _reward_options: Array = []
@@ -68,6 +72,11 @@ func _ready() -> void:
 	_map_screen = MAP_SCREEN.new()
 	_add_screen(_map_screen)
 	_map_screen.picked.connect(_enter_node)
+	_screens = NODE_SCREENS.new()
+	_add_screen(_screens)
+	_screens.setup(self)
+	_screens.closed.connect(_open_map)
+	_screens.ambush.connect(_start_ambush)
 	_map = RUN_MAP.generate()
 	_open_map()
 
@@ -92,8 +101,21 @@ func _enter_node(index: int) -> void:
 			room_kills = 0
 			_in_combat = true
 			_spawn_room()
-		_:
-			_open_map()
+		RUN_MAP.Type.SHOP:
+			_screens.open_shop()
+		RUN_MAP.Type.EVENT:
+			_screens.open_event()
+		RUN_MAP.Type.REST:
+			_screens.open_rest()
+
+
+## Cursed chest: one enemy, then straight back to the map with no reward.
+func _start_ambush() -> void:
+	_ambushed = true
+	room_kills = 0
+	enemies_alive = 0
+	_in_combat = true
+	_spawn_enemy(0, 8, 90.0, _random_types(1), [], false)
 
 
 ## Deferred from the last kill, so it never clears arrays that are being iterated.
@@ -105,7 +127,15 @@ func _end_combat() -> void:
 	for b in _enemy_bolts:
 		b["node"].queue_free()
 	_enemy_bolts.clear()
-	_open_reward()
+	if player.hp <= 0:
+		return
+	if _ambushed:
+		_ambushed = false
+		_open_map()
+	elif _node_type == RUN_MAP.Type.BOSS:
+		$HUD.show_end("ACT CLEARED\nPress Enter or Click to start a new run")
+	else:
+		_open_reward()
 
 
 func _process(delta: float) -> void:

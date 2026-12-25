@@ -66,8 +66,21 @@ func refresh() -> void:
 
 
 func _on_player_died() -> void:
+	_show_overlay()
 	_over = true
+
+
+## Act Cleared. Input waits a moment so clicks from the boss fight don't skip it.
+func show_end(text: String) -> void:
+	game_over.get_node("Label").text = text
+	_show_overlay()
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	_over = true
+
+
+func _show_overlay() -> void:
 	get_viewport().gui_release_focus()
+	game_over.mouse_filter = Control.MOUSE_FILTER_IGNORE # let clicks reach _unhandled_input
 	game_over.visible = true
 
 

@@ -59,11 +59,17 @@ func start_reload(slot: int) -> void:
 	changed.emit()
 
 
-## Replaces a slot's card. Refused if another slot already holds that damage_type.
-func equip(slot: int, card: WeaponCard) -> bool:
+func can_equip(slot: int, card: WeaponCard) -> bool:
 	for i in SLOTS:
 		if i != slot and hand[i].damage_type == card.damage_type:
 			return false
+	return true
+
+
+## Replaces a slot's card. Refused if another slot already holds that damage_type.
+func equip(slot: int, card: WeaponCard) -> bool:
+	if not can_equip(slot, card):
+		return false
 	hand[slot] = card
 	charges[slot] = card.max_charges
 	reload_left[slot] = 0.0
