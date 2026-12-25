@@ -5,13 +5,12 @@ extends CanvasLayer
 const WEAPON_WIDGET := preload("res://scripts/weapon_widget.gd")
 const STATUS_BAR := preload("res://scripts/status_bar.gd")
 const INVENTORY := preload("res://scripts/inventory.gd")
+const END_SCREEN := preload("res://scripts/end_screen.gd")
 
-@onready var game_over: Control = $GameOver
-
-var _over := false
 var _weapons: VBoxContainer
 var _status: PanelContainer
 var inventory: ColorRect
+var end_screen: ColorRect
 
 
 func _ready() -> void:
@@ -20,8 +19,6 @@ func _ready() -> void:
 	_weapons.setup(deck)
 	move_child(_weapons, 0)
 	player.died.connect(_on_player_died)
-	game_over.visible = false
-
 
 
 ## Called by main once its screens exist, so these draw above them.
@@ -32,6 +29,8 @@ func build(main: Node) -> void:
 	inventory = INVENTORY.new()
 	add_child(inventory)
 	inventory.setup(main)
+	end_screen = END_SCREEN.new()
+	add_child(end_screen)
 
 
 func _process(_delta: float) -> void:
@@ -48,33 +47,13 @@ func refresh() -> void:
 
 
 func _on_player_died() -> void:
-	_show_overlay()
-	_over = true
+	inventory.close()
+	show_end("GAME OVER", "You reached Act %d, room %d." % [get_parent().act, get_parent().current_room], [
+		{"text": "Retry", "action": get_tree().reload_current_scene},
+		{"text": "Main Menu", "action": get_parent().to_menu},
+	])
 
 
-## Act Cleared. Input waits a moment so clicks from the boss fight don't skip it.
-func show_end(text: String) -> void:
-	game_over.get_node("Label").text = text
-	_show_overlay()
-	await get_tree().create_timer(1.0, true, false, true).timeout
-	_over = true
-
-
-func _show_overlay() -> void:
+func show_end(heading: String, detail: String, options: Array) -> void:
 	get_viewport().gui_release_focus()
-	game_over.mouse_filter = Control.MOUSE_FILTER_IGNORE # let clicks reach _unhandled_input
-	game_over.visible = true
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not _over:
-		return
-	var enter := false
-	var click := false
-	if event is InputEventKey:
-		var key := event as InputEventKey
-		enter = key.pressed and not key.echo and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER)
-	elif event is InputEventMouseButton:
-		click = (event as InputEventMouseButton).pressed
-	if enter or click:
-		get_tree().reload_current_scene()
+	end_screen.open(heading, detail, options)

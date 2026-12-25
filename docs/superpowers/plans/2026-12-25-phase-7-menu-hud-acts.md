@@ -8,5 +8,5 @@
 - [x] 1. Display, theme, autowrap (`ui.gd`, `reward_screen.gd`).
 - [x] 2. Two weapon slots, swap input, compact weapon widget.
 - [x] 3. Status bar and Tab/I inventory.
-- [ ] 4. Main menu and end screens.
+- [x] 4. Main menu and end screens.
 - [ ] 5. Acts (`act_scaling.gd`, tests).

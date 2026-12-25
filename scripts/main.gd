@@ -63,6 +63,7 @@ var _event := 0
 
 const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
+const MENU := "res://scenes/main_menu.tscn"
 const SHAKE_MAX_OFFSET := 14.0
 const CAMERA_PAD := Vector2(200, 120) # how far past the walls the view may go
 
@@ -70,6 +71,12 @@ const CAMERA_PAD := Vector2(200, 120) # how far past the walls the view may go
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+
+
+func to_menu() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	get_tree().change_scene_to_file(MENU)
 
 
 ## The pause sheet is off once the run has ended.
@@ -219,7 +226,10 @@ func _end_combat() -> void:
 		_open_map()
 	elif _node_type == RUN_MAP.Type.BOSS:
 		_run_over = true
-		$HUD.show_end("ACT CLEARED\nPress Enter or Click to start a new run")
+		$HUD.show_end("ACT CLEARED", "", [
+			{"text": "Retry", "action": get_tree().reload_current_scene},
+			{"text": "Main Menu", "action": to_menu},
+		])
 	else:
 		var earned := randi_range(20, 30)
 		gold += earned

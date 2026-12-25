@@ -70,6 +70,7 @@ func _build() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	_box.add_child(buttons)
 	buttons.add_child(UI.button("Resume", close, 240))
+	buttons.add_child(UI.button("Main Menu", _main.to_menu, 240))
 
 
 func _weapon_card(slot: int) -> PanelContainer:

@@ -19,25 +19,3 @@ script = ExtResource("3_deck")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=425836393]
 script = ExtResource("4_hud")
-
-[node name="GameOver" type="ColorRect" parent="HUD" unique_id=1895226672]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.75)
-
-[node name="Label" type="Label" parent="HUD/GameOver" unique_id=658676084]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 40
-text = "GAME OVER
-Press Enter or Click to restart"
-horizontal_alignment = 1
-vertical_alignment = 1
