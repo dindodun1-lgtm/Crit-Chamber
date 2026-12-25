@@ -46,7 +46,7 @@ Walk up and press **E**. Every room plays short cutscenes; press **E**, **Space*
 
 **Blood Altar**
 
-![Offering three hearts to the Blood Altar for a Charm](GIFs/blood_altar.gif)
+![Offering three hearts to the Blood Altar for a Charm](GIFs/blood_altar_offering.gif)
 
 **Campsite**
 
