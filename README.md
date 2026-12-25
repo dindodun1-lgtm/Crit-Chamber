@@ -37,7 +37,7 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 ### Other rooms
 Walk up and press **E**.
 - **Shop:** weapons (50 gold), Charms (75) and one speed tune-up (60, +30 per speed level already on that weapon). Buying a weapon you already carry gives it +1 damage level and costs 50, 90, then 130.
-- **Events:** a Cursed Chest (gold or an ambush), a Blood Altar (3 HP for a Charm) or a Gambler (bet 20 gold to win 50).
+- **Events:** a Cursed Chest (gold or an ambush), a Blood Altar (3 HP for a Charm) or a Gambler (bet 20 gold to win 50). Each plays a short cutscene; press **E**, **Space** or **left click** to skip it.
 - **Campsite:** heal 3 HP, or give one weapon a damage or speed level.
 
 ![Picking an Event on the Act 2 map and visiting the Blood Altar](GIFs/blood_altar.gif)
@@ -62,7 +62,7 @@ Open the project folder in **Godot 4.8** and press **F5**. The game starts at th
 | Path | Contents |
 |---|---|
 | `scenes/` | Main menu, game, player and enemy scenes |
-| `scripts/` | Game code. `main.gd` runs the room flow; `act_scaling.gd` holds enemy counts, wave timing and per-act scaling; `room_layouts.gd` and `room_themes.gd` hold room data; `fx.gd` draws all combat effects |
+| `scripts/` | Game code. `main.gd` runs the room flow; `act_scaling.gd` holds enemy counts, wave timing and per-act scaling; `room_layouts.gd` and `room_themes.gd` hold room data; `fx.gd` draws all combat effects; `event_scene.gd` holds the event cutscenes |
 | `assets/` | 0x72 Dungeon Tileset II, UI theme and placeholder sounds. `assets/fx/` holds our own effect sprites, drawn by `tools/make_fx.py` |
 | `tests/` | Unit tests, run with the test runner of the Godot AI plugin in `addons/` |
 | `docs/superpowers/` | Design specs and plans for each phase |

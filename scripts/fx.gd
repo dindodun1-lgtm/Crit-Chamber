@@ -23,6 +23,7 @@ var under: Node2D # behind characters, over walls
 var under_flat: Node2D # same, silhouettes
 var over: Node2D
 var over_flat: Node2D
+var glow: Node2D # over everything and not dimmed by room lighting; for event scenes
 var numbers: Node2D
 var _ghosts := 0
 
@@ -37,6 +38,10 @@ func _init() -> void:
 	over = _layer(5, 0.0)
 	over_flat = _layer(6, 0.0)
 	over_flat.use_silhouettes()
+	glow = _layer(9, 0.0)
+	var lit := CanvasItemMaterial.new()
+	lit.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	glow.material = lit
 	numbers = Node2D.new()
 	numbers.z_index = 20
 	add_child(numbers)
@@ -52,7 +57,7 @@ func _layer(z: int, y: float) -> Node2D:
 
 ## Drops everything on screen; called whenever a room loads.
 func clear() -> void:
-	for l: Node2D in [floor_marks, under, under_flat, over, over_flat]:
+	for l: Node2D in [floor_marks, under, under_flat, over, over_flat, glow]:
 		l.clear()
 	for n in numbers.get_children():
 		numbers.remove_child(n)
@@ -116,6 +121,20 @@ func death(sprite: AnimatedSprite2D, feet: Vector2, tint: Color, big := false) -
 		var c: Color = [tint, tint.lightened(0.35), tint.darkened(0.35)][i % 3]
 		over.add_bit(mid, Vector2.from_angle(randf() * TAU) * randf_range(60, 330 if big else 240) + Vector2(0, -70), c, randf_range(0.25, 0.5), 2 if i % 2 == 0 else 1, 420.0)
 	scuff(feet - Vector2(0, 6), tint, 2 if big else 1)
+
+
+## Something steps out of dark smoke.
+func arrive(pos: Vector2) -> void:
+	for dir: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
+		dust(pos + Vector2(0, 24), dir)
+	burst(pos, [Color("9f29c8"), Color("5f2d56"), Color("222222")] as Array[Color], 18, 200.0)
+
+
+## Glowing pixels thrown out of a point. upward biases them into a fountain.
+func burst(pos: Vector2, colors: Array[Color], count: int, speed: float, upward := 0.0, gravity := 260.0) -> void:
+	for i in count:
+		var vel := Vector2.from_angle(randf() * TAU) * randf_range(0.25, 1.0) * speed - Vector2(0, upward * randf_range(0.5, 1.0))
+		glow.add_bit(pos, vel, colors[i % colors.size()], randf_range(0.3, 0.7), 2 if i % 3 == 0 else 1, gravity)
 
 
 func scuff(pos: Vector2, tint: Color, size := 1) -> void:

@@ -72,10 +72,11 @@ func test_clear_empties_every_layer_and_scuffs_are_capped() -> void:
 		fx.scuff(Vector2.ZERO, Color.RED)
 		fx.impact(Vector2.ZERO, Vector2.RIGHT, Color.RED, true)
 		fx.dust(Vector2.ZERO)
+		fx.burst(Vector2.ZERO, [Color.RED] as Array[Color], 2, 50.0)
 		fx.trail(Vector2.ZERO, Vector2(20, 0), Color.RED)
 	assert_eq(fx.floor_marks.sprites.size(), FX.MAX_SCUFFS)
 	fx.clear()
-	for l: Node2D in [fx.floor_marks, fx.under, fx.under_flat, fx.over, fx.over_flat]:
+	for l: Node2D in [fx.floor_marks, fx.under, fx.under_flat, fx.over, fx.over_flat, fx.glow]:
 		assert_eq(l.sprites.size() + l.bits.size(), 0)
 
 

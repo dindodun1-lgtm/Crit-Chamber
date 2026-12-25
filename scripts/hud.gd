@@ -52,6 +52,13 @@ func refresh() -> void:
 	_weapons.refresh()
 
 
+## Lights up the newest Charm.
+func charm_gained() -> void:
+	_status.refresh()
+	var slots: Array[int] = [player.charms.size() - 1]
+	_status.pulse(slots)
+
+
 ## Slots of the Charms that shaped a hit, left to right.
 func charms_fired(slots: Array[int]) -> void:
 	_status.pulse(slots)

@@ -169,10 +169,45 @@ def crosshair():
     return img.resize((size * 3, size * 3), Image.NEAREST)
 
 
+PAL = {"#": INK, "w": HOT, "r": (0x9F, 0x29, 0x4E, 255), "R": RED, "g": (0xFA, 0xCB, 0x3E, 255),
+       "o": (0xEE, 0x8E, 0x2E, 255), "s": DUST_LIGHT, ".": None}
+
+
+def cards():
+    """Gambler's cards: back, winning coin, losing skull."""
+    faces = [
+        ["wrrrrrrrw", "wrgrrrgrw", "wrrrrrrrw", "wrrrgrrrw", "wrrgRgrrw", "wrgRRRgrw", "wrrgRgrrw", "wrrrgrrrw", "wrrrrrrrw", "wrgrrrgrw", "wrrrrrrrw"],
+        ["wgwwwwwww", "wwwwwwwww", "www###www", "ww#ggg#ww", "w#gwggo#w", "w#ggggo#w", "w#ggggo#w", "ww#goo#ww", "www###www", "wwwwwwwww", "wwwwwwwgw"],
+        ["wRwwwwwww", "wwwwwwwww", "ww#####ww", "w#sssss#w", "w###s###w", "w###s###w", "w#ss#ss#w", "ww#sss#ww", "ww#s#s#ww", "wwwwwwwww", "wwwwwwwRw"],
+    ]
+    img = Image.new("RGBA", (33, 15))
+    for f, rows in enumerate(faces):
+        top, side = ".#########.", "#wwwwwwwww#"
+        full = [top, side] + ["#" + r + "#" for r in rows] + [side, top]
+        stamp(img, f * 11, full)
+    return img
+
+
+def charm_token():
+    """The altar's gift: a gold amulet with a red stone."""
+    img = Image.new("RGBA", (11, 13))
+    stamp(img, 0, ["...#####...", "..#g###g#..", "..#g#.#g#..", "...#g#g#...", "..#######..", ".#ggggggo#.", "#gg#####go#",
+                   "#g#RRRr#go#", "#g#RwRr#go#", "#g#RRrr#go#", "#gg#####go#", ".#goooooo#.", "..#######.."])
+    return img
+
+
+def stamp(img, x0, rows):
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if PAL[ch]:
+                img.putpixel((x0 + x, y), PAL[ch])
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in {"slash_arc": slash, "muzzle_flash": muzzle, "impact_spark": spark,
-                       "dust_puff": dust, "floor_scuff": scuff, "crosshair": crosshair}.items():
+                       "dust_puff": dust, "floor_scuff": scuff, "crosshair": crosshair,
+                       "cards": cards, "charm_token": charm_token}.items():
         image = make()
         assert set(image.getchannel("A").tobytes()) <= {0, 255}
         image.save(os.path.join(OUT, name + ".png"))

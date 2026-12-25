@@ -201,26 +201,31 @@ func open_event(kind: int) -> void:
 
 
 func _open_chest() -> void:
+	visible = false
 	if randf() < 0.6:
 		var found := ACT_SCALING.gold(40, _main.act)
-		_main.gold += found
+		await _main.event_scene.chest_gold(func() -> void: _main.gold += found)
 		_result("Gold! +%d" % found)
 	else:
-		visible = false
+		await _main.event_scene.chest_ambush()
 		ambush.emit()
 
 
 func _offer_blood() -> void:
 	var charm: Charm = _unowned_charms().pick_random()
-	_main.player.hp -= 3
-	_main.player.charms.append(charm)
+	visible = false
+	await _main.event_scene.altar_offer(
+		func() -> void: _main.player.hp -= 1, # once per heart, three hearts
+		func() -> void: _main.player.charms.append(charm))
 	_result("You gain %s (%s)" % [charm.charm_name, charm.description])
 
 
 func _gamble() -> void:
+	visible = false
 	_main.gold -= 20
-	if randf() < 0.5:
-		_main.gold += 50
+	var won := randf() < 0.5
+	await _main.event_scene.gamble(won, func() -> void: _main.gold += 50)
+	if won:
 		_result("You win 50 gold!")
 	else:
 		_result("You lose your bet.")

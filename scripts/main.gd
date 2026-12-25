@@ -25,6 +25,7 @@ const REWARD_SCREEN := preload("res://scripts/reward_screen.gd")
 const ACT_SCALING := preload("res://scripts/act_scaling.gd")
 const UI := preload("res://scripts/ui.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
+const EVENT_SCENE := preload("res://scripts/event_scene.gd")
 const FX := preload("res://scripts/fx.gd")
 const ENEMY_BOLT_COLOR := Color(0.8, 0.4, 1.0)
 
@@ -70,10 +71,13 @@ var _decor: Node2D
 var _set: Node2D # props and lights of a non-fight room, else null
 var _station_used := false
 var _event := 0
+var event_scene: Node2D # cutscenes of an event room, freed with it
+var _zoom_tween: Tween
 
 const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
 const MENU := "res://scenes/main_menu.tscn"
+const CLOSE_UP := 4.0 / 3.0 # 3x art at exactly 4x, so pixels stay even
 const SHAKE_MAX_OFFSET := 14.0
 const CAMERA_PAD := Vector2(200, 120) # how far past the walls the view may go
 
@@ -171,6 +175,9 @@ func _enter_node(index: int) -> void:
 		RUN_MAP.Type.EVENT:
 			_event = randi() % 3
 			_enter_set([ROOM_SETS.crypt(), ROOM_SETS.shrine(), ROOM_SETS.gambler()][_event])
+			event_scene = EVENT_SCENE.new()
+			_set.add_child(event_scene)
+			event_scene.setup(self, _set)
 		RUN_MAP.Type.REST:
 			_enter_set(ROOM_SETS.camp(_theme.name))
 
@@ -195,7 +202,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _open_station() -> void:
 	_station_used = true
 	player.set_physics_process(false)
-	_camera.position = Vector2(290, 0) # room on the left, box on the right
+	if _node_type == RUN_MAP.Type.EVENT:
+		await event_scene.intro(_event)
+	frame_station(false)
 	match _node_type:
 		RUN_MAP.Type.SHOP:
 			_screens.open_shop()
@@ -205,7 +214,21 @@ func _open_station() -> void:
 			_screens.open_rest()
 
 
+## Close-up on the station for a cutscene, else room on the left and box on the right.
+func frame_station(close: bool) -> void:
+	_camera.position = _set.station_pos() + Vector2(0, -40) - player.global_position if close else Vector2(290, 0)
+	_zoom_to(CLOSE_UP if close else 1.0)
+
+
+func _zoom_to(zoom: float) -> void:
+	if _zoom_tween != null:
+		_zoom_tween.kill()
+	_zoom_tween = create_tween()
+	_zoom_tween.tween_property(_camera, "zoom", Vector2(zoom, zoom), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _leave_station() -> void:
+	_zoom_to(1.0)
 	player.set_physics_process(true)
 	_camera.position = Vector2.ZERO
 
@@ -223,6 +246,7 @@ func _start_ambush() -> void:
 	enemies_alive = 0
 	_in_combat = true
 	_spawn_enemy(0, 8, ACT_SCALING.CHASER_SPEED, _random_types(1), [], false)
+	fx.arrive(_live_enemies()[-1].global_position)
 
 
 ## Deferred from the last kill, so it never clears arrays that are being iterated.

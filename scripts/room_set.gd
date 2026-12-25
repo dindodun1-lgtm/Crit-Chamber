@@ -10,6 +10,8 @@ var _station: Dictionary = {}
 var _prompt: Label
 var _lights: Array[PointLight2D] = []
 var _time := 0.0
+var props: Array[Node2D] = [] # in layout order; event_scene.gd animates them
+var surge := 1.0 # light strength, raised for a moment by event scenes
 
 
 func setup(layout: Dictionary) -> void:
@@ -21,6 +23,7 @@ func setup(layout: Dictionary) -> void:
 		prop.lift = p.lift
 		prop.position = p.pos
 		add_child(prop)
+		props.append(prop)
 	var shade := CanvasModulate.new()
 	shade.color = layout.ambient
 	add_child(shade)
@@ -46,6 +49,18 @@ func setup(layout: Dictionary) -> void:
 	_prompt.visible = false
 
 
+func station_pos() -> Vector2:
+	return _station.pos
+
+
+## First prop drawn with this art.
+func prop(art: String) -> Node2D:
+	for p in props:
+		if p.art == art:
+			return p
+	return null
+
+
 func in_reach(pos: Vector2) -> bool:
 	return pos.distance_to(_station.pos) <= REACH
 
@@ -60,7 +75,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	for i in _lights.size():
 		var flicker := sin(_time * 7.0 + i * 2.1) * 0.05 + sin(_time * 17.0 + i) * 0.03
-		_lights[i].energy = _lights[i].get_meta("energy") * (1.0 + flicker)
+		_lights[i].energy = _lights[i].get_meta("energy") * (1.0 + flicker) * surge
 
 
 static func _glow_texture() -> GradientTexture2D:

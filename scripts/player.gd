@@ -111,6 +111,11 @@ func swing_side() -> float:
 	return _swing_side
 
 
+## Pained squash without taking a hit; used by cutscenes.
+func flinch() -> void:
+	_rig.punch(Vector2(1.25, 0.75))
+
+
 func _swap_pop() -> void:
 	var tw := _new_grip_tween()
 	_grip.scale = Vector2(0.3, 0.3)
