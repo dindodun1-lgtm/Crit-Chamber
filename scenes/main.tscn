@@ -2,18 +2,15 @@
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://c0thyp7f8xep7" path="res://scripts/main.gd" id="2_main"]
+[ext_resource type="Script" uid="uid://bk8eqs0qdcyta" path="res://scripts/arena_floor.gd" id="2_tbgi4"]
 [ext_resource type="Script" uid="uid://ckf7f3gachy8c" path="res://scripts/deck_manager.gd" id="3_deck"]
 [ext_resource type="Script" uid="uid://cjdfv0dni1aop" path="res://scripts/hud.gd" id="4_hud"]
 
 [node name="Main" type="Node2D" unique_id=1493752471]
 script = ExtResource("2_main")
 
-[node name="Floor" type="ColorRect" parent="." unique_id=1489743639]
-offset_left = -934.0
-offset_top = -930.0
-offset_right = 1066.0
-offset_bottom = 1070.0
-color = Color(0.12, 0.12, 0.14, 1)
+[node name="Floor" type="Node2D" parent="." unique_id=866583613]
+script = ExtResource("2_tbgi4")
 
 [node name="Player" parent="." unique_id=1296549677 instance=ExtResource("1_player")]
 
