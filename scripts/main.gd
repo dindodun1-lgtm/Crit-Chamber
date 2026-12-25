@@ -135,6 +135,9 @@ func _end_combat() -> void:
 	elif _node_type == RUN_MAP.Type.BOSS:
 		$HUD.show_end("ACT CLEARED\nPress Enter or Click to start a new run")
 	else:
+		var earned := randi_range(20, 30)
+		gold += earned
+		$HUD/RewardOverlay/Center/Box/Title.text = "Room Cleared! +%d gold. Choose a reward" % earned
 		_open_reward()
 
 

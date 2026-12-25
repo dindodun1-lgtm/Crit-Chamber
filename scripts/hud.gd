@@ -39,7 +39,8 @@ func refresh() -> void:
 	for c in player.charms:
 		names.append(c.charm_name)
 	var room: int = get_parent().get("current_room")
-	info.text = "Room %d\nHP: %d/%d\nCharms: %s" % [room, player.hp, player.max_hp, ", ".join(names)]
+	var gold: int = get_parent().get("gold")
+	info.text = "Room %d    Gold: %d\nHP: %d/%d\nCharms: %s" % [room, gold, player.hp, player.max_hp, ", ".join(names)]
 	_info_bg.position = info.position - Vector2(8, 6)
 	_info_bg.size = info.get_minimum_size() + Vector2(16, 12)
 	for i in 3:
