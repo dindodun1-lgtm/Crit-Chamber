@@ -5,12 +5,14 @@ extends CanvasLayer
 const WEAPON_WIDGET := preload("res://scripts/weapon_widget.gd")
 const STATUS_BAR := preload("res://scripts/status_bar.gd")
 const INVENTORY := preload("res://scripts/inventory.gd")
+const WAVE_TIMER := preload("res://scripts/wave_timer.gd")
 const END_SCREEN := preload("res://scripts/end_screen.gd")
 
 var _weapons: VBoxContainer
 var _status: PanelContainer
 var inventory: ColorRect
 var end_screen: ColorRect
+var wave_timer: PanelContainer
 
 
 func _ready() -> void:
@@ -26,6 +28,9 @@ func build(main: Node) -> void:
 	_status = STATUS_BAR.new()
 	add_child(_status)
 	_status.setup(main)
+	wave_timer = WAVE_TIMER.new()
+	add_child(wave_timer)
+	wave_timer.setup(main)
 	inventory = INVENTORY.new()
 	add_child(inventory)
 	inventory.setup(main)
@@ -41,6 +46,7 @@ func refresh() -> void:
 	if _status == null:
 		return
 	_status.refresh()
+	wave_timer.refresh()
 	var map: Control = get_parent().get("_map_screen")
 	_weapons.visible = map == null or not map.visible
 	_weapons.refresh()

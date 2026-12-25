@@ -55,6 +55,9 @@ var _layout: Dictionary = {}
 var _last_mix := ""
 var _fights_done := 0 # fight rooms entered this act
 var _waves: Array = [] # enemy groups still to arrive in this room
+var waves_total := 0 # read by the wave countdown
+var waves_spawned := 0
+var wave_time_left := 0.0
 var _last_kind := "" # kept across non-fight rooms
 var _solid_nodes: Array[Node] = []
 var _outer_walls: Array[Rect2] = []
@@ -286,6 +289,10 @@ func _process(delta: float) -> void:
 		deck.set_active(1)
 	if not _in_combat:
 		return
+	if not _waves.is_empty():
+		wave_time_left -= delta
+		if wave_time_left <= 0.0:
+			_spawn_wave()
 	if Input.is_action_just_pressed("discard_card"):
 		deck.start_reload(deck.active_slot)
 	if Input.is_action_pressed("attack") and _cooldown <= 0.0:
@@ -525,12 +532,8 @@ func _live_enemies() -> Array:
 func _on_enemy_died() -> void:
 	room_kills += 1
 	enemies_alive -= 1
-	if enemies_alive > 0:
-		return
-	if _waves.is_empty():
+	if enemies_alive <= 0 and _waves.is_empty():
 		_end_combat.call_deferred()
-	else:
-		_spawn_wave.call_deferred()
 
 
 func _update_attacks(delta: float) -> void:
@@ -591,6 +594,8 @@ func _spawn_room() -> void:
 		for size in ACT_SCALING.waves(count):
 			_waves.append(group.slice(start, start + size))
 			start += size
+		waves_total = _waves.size()
+		waves_spawned = 0
 		_spawn_wave()
 
 
@@ -621,9 +626,15 @@ func _fight_group(count: int) -> Array:
 	return group
 
 
+func wave_pending() -> bool:
+	return _in_combat and not _waves.is_empty() and player.hp > 0
+
+
 func _spawn_wave() -> void:
 	if player.hp <= 0 or _waves.is_empty():
 		return
+	waves_spawned += 1
+	wave_time_left = ACT_SCALING.WAVE_SECONDS
 	for e: Array in _waves.pop_front():
 		_spawn_enemy(e[0], e[1], e[2], e[3], e[4], false, e[5])
 

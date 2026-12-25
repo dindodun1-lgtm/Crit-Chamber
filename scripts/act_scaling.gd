@@ -7,7 +7,8 @@ const ENEMY_HP := 1.45 # compounding, per act
 const BOSS_HP := 1.6
 const GOLD := 0.25 # extra share of the Act 1 amount, per act
 const GROWTH := 1.5 # enemies, per fight room within an act
-const WAVE_LIMIT := 8 # enemies alive at once; bigger rooms arrive in waves
+const WAVE_LIMIT := 8 # enemies per wave; bigger rooms arrive in several
+const WAVE_SECONDS := 15.0 # the next wave arrives after this, cleared or not
 
 
 static func enemy_hp(base: int, act: int, boss := false) -> int:
