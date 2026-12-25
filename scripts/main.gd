@@ -11,6 +11,7 @@ const ENEMY_BOLT_LIFE := 3.0
 @onready var player: CharacterBody2D = $Player
 
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const WALL_TILES := preload("res://scripts/wall_tiles.gd")
 
 var room_kills := 0
 var current_room := 1
@@ -213,23 +214,16 @@ func _build_arena() -> void:
 		shp.size = r.size
 		cs.shape = shp
 		body.add_child(cs)
-		var vis := ColorRect.new()
-		vis.position = -r.size * 0.5
-		vis.size = r.size
-		vis.color = Color(0.09, 0.085, 0.11)
-		body.add_child(vis)
-		# lit inner edge so the boundary reads clearly
-		var inner := -r.get_center().normalized()
-		var rim := ColorRect.new()
-		rim.color = Color(0.32, 0.3, 0.36)
-		if absf(inner.y) > absf(inner.x):
-			rim.size = Vector2(r.size.x, 4)
-			rim.position = Vector2(-r.size.x * 0.5, -r.size.y * 0.5 + (r.size.y - 4 if inner.y > 0 else 0.0))
-		else:
-			rim.size = Vector2(4, r.size.y)
-			rim.position = Vector2(-r.size.x * 0.5 + (r.size.x - 4 if inner.x > 0 else 0.0), -r.size.y * 0.5)
-		body.add_child(rim)
+		body.add_child(_wall_visual(r))
 		add_child(body)
+
+
+## Tiled 0x72 wall: stone face texture repeated across the span, drawn at 3x.
+func _wall_visual(r: Rect2) -> Node2D:
+	var node: Node2D = WALL_TILES.new()
+	node.set("rect_size", r.size)
+	node.set("inward", -r.get_center().normalized())
+	return node
 
 
 func _live_enemies() -> Array:

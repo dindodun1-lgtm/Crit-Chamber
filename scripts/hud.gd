@@ -21,7 +21,7 @@ func _ready() -> void:
 		sb.set_content_margin_all(8)
 		panel.add_theme_stylebox_override("panel", sb)
 		_slot_styles.append(sb)
-	_info_bg.color = Color(0, 0, 0, 0.65)
+	_info_bg.color = Color(0.03, 0.03, 0.05, 0.8)
 	add_child(_info_bg)
 	move_child(_info_bg, info.get_index())
 	deck.changed.connect(refresh)
@@ -59,9 +59,10 @@ func refresh() -> void:
 		else:
 			label.text = "[%d] (empty)" % (i + 1)
 		var active: bool = i == deck.active_slot
-		label.add_theme_color_override("font_color", col if active else Color(0.85, 0.85, 0.85))
-		_slot_styles[i].border_color = col if active else col.darkened(0.4)
-		_slot_styles[i].bg_color = Color(0.14, 0.14, 0.18, 0.95) if active else Color(0.05, 0.05, 0.07, 0.8)
+		# inactive slots: bright text, dimmed border/fill (readable without competing with the active slot)
+		label.add_theme_color_override("font_color", col if active else Color(0.95, 0.95, 0.98))
+		_slot_styles[i].border_color = col if active else col.darkened(0.25)
+		_slot_styles[i].bg_color = Color(0.14, 0.14, 0.18, 0.95) if active else Color(0.09, 0.09, 0.12, 0.9)
 
 
 func _on_player_died() -> void:
@@ -73,7 +74,12 @@ func _on_player_died() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _over:
 		return
-	var enter: bool = event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER)
-	var click: bool = event is InputEventMouseButton and event.pressed
+	var enter := false
+	var click := false
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		enter = key.pressed and not key.echo and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER)
+	elif event is InputEventMouseButton:
+		click = (event as InputEventMouseButton).pressed
 	if enter or click:
 		get_tree().reload_current_scene()
