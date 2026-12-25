@@ -19,7 +19,9 @@ static func generate() -> Array:
 			elif c == COLUMNS - 2:
 				type = Type.REST
 			elif c > 0:
-				type = [Type.FIGHT, Type.FIGHT, Type.SHOP, Type.EVENT, Type.REST].pick_random()
+				type = [Type.FIGHT, Type.FIGHT, Type.FIGHT, Type.FIGHT, Type.SHOP, Type.EVENT, Type.EVENT, Type.REST].pick_random()
+				if type == Type.REST and c == COLUMNS - 3: # column 6 is already Rest
+					type = Type.FIGHT
 			col.append({"type": type, "next": []})
 		map.append(col)
 	_ensure_shop(map)
