@@ -13,7 +13,7 @@ var _iframes := 0.0
 var _dead := false
 const DASH_SPEED := 680.0
 const DASH_DURATION := 0.16
-const DASH_COOLDOWN := 0.45
+const DASH_COOLDOWN := 0.65 # from the start of a dash; invincible 0.16 of it
 
 var is_invincible := false
 var _dash_time := 0.0

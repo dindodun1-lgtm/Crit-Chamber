@@ -38,3 +38,13 @@ func test_waves_never_exceed_eight() -> void:
 	assert_eq(ACT.waves(12), [6, 6] as Array[int])
 	assert_eq(ACT.waves(18), [6, 6, 6] as Array[int])
 	assert_eq(ACT.waves(27), [7, 7, 7, 6] as Array[int])
+
+
+func test_enemies_get_faster_each_act_but_never_outrun_the_player() -> void:
+	assert_eq(ACT.tempo(1), 1.0)
+	assert_eq(ACT.tempo(2), 1.15)
+	assert_eq(ACT.tempo(3), 1.3)
+	assert_eq(ACT.tempo(40), ACT.TEMPO_MAX)
+	assert_true(ACT.CHASER_SPEED * ACT.TEMPO_MAX < 260.0, "goblins must stay outrunnable")
+	assert_eq(ACT.lead(1), 0.0)
+	assert_eq(ACT.lead(9), 0.7)

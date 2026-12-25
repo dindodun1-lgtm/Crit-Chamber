@@ -4,8 +4,8 @@ const BOLT_SPEED := 900.0
 const BOLT_LIFE := 0.6
 const MELEE_LIFE := 0.12
 const MELEE_REACH := 60.0
-const ENEMY_BOLT_SPEED := 260.0
 const ENEMY_BOLT_LIFE := 3.0
+const ENEMY_BOLT_REACH := 20.0 # bolt centre to player centre
 
 @onready var deck = $DeckManager
 @onready var player: CharacterBody2D = $Player
@@ -216,7 +216,7 @@ func _start_ambush() -> void:
 	room_kills = 0
 	enemies_alive = 0
 	_in_combat = true
-	_spawn_enemy(0, 8, 90.0, _random_types(1), [], false)
+	_spawn_enemy(0, 8, ACT_SCALING.CHASER_SPEED, _random_types(1), [], false)
 
 
 ## Deferred from the last kill, so it never clears arrays that are being iterated.
@@ -306,13 +306,13 @@ func _show_active_weapon() -> void:
 	player.set_weapon(deck.hand[deck.active_slot])
 
 
-func spawn_enemy_bolt(pos: Vector2, dir: Vector2) -> void:
+func spawn_enemy_bolt(pos: Vector2, dir: Vector2, speed: float) -> void:
 	var rect := ColorRect.new()
 	rect.color = Color(0.8, 0.4, 1.0)
 	rect.size = Vector2(10, 10)
 	add_child(rect)
 	rect.global_position = pos - rect.size * 0.5
-	_enemy_bolts.append({"node": rect, "last": pos, "vel": dir * ENEMY_BOLT_SPEED, "life": ENEMY_BOLT_LIFE})
+	_enemy_bolts.append({"node": rect, "last": pos, "vel": dir * speed, "life": ENEMY_BOLT_LIFE})
 
 
 func _try_fire() -> void:
@@ -570,7 +570,7 @@ func _update_enemy_bolts(delta: float) -> void:
 		if nav.blocked(b["last"], c):
 			b["life"] = 0.0
 		b["last"] = c
-		var hit: bool = b["life"] > 0.0 and node.global_position.distance_to(player.global_position) < 18.0
+		var hit: bool = b["life"] > 0.0 and c.distance_to(player.global_position) < ENEMY_BOLT_REACH
 		if hit:
 			player.take_hit(1)
 		if hit or b["life"] <= 0.0:
@@ -584,8 +584,8 @@ func _spawn_room() -> void:
 		var bt: Array[int] = _random_types(2)
 		var boss_res: Array[int] = [bt[0]]
 		var boss_vuln: Array[int] = [bt[1]]
-		_spawn_enemy(1, 24, 70.0, boss_res, boss_vuln, true)
-		_spawn_enemy(0, 6, 90.0, _random_types(1), _random_types(1), false)
+		_spawn_enemy(1, 24, ACT_SCALING.BOSS_SPEED, boss_res, boss_vuln, true)
+		_spawn_enemy(0, 6, ACT_SCALING.CHASER_SPEED, _random_types(1), _random_types(1), false)
 	else:
 		var count := ACT_SCALING.fight_enemies(act, _fights_done)
 		_fights_done += 1
@@ -606,9 +606,9 @@ func _fight_group(count: int) -> Array:
 		var res: Array[int] = [1]
 		var vuln: Array[int] = [2]
 		var none: Array[int] = []
-		group.append([1, 8, 60.0, res, none, false])
+		group.append([1, 8, ACT_SCALING.SHOOTER_SPEED, res, none, false])
 		for i in count - 1:
-			group.append([0, 6, 90.0, none, vuln, false])
+			group.append([0, 6, ACT_SCALING.CHASER_SPEED, none, vuln, false])
 		return group
 	var mixes: Array[String] = ["pack", "ranged", "elite", "mixed"]
 	mixes.erase(_last_mix)
@@ -617,11 +617,11 @@ func _fight_group(count: int) -> Array:
 	_last_mix = mixes.pick_random()
 	var shooters: int = {"pack": 0, "ranged": count, "elite": 0, "mixed": clampi(count / 4, 1, 3)}[_last_mix]
 	if _last_mix == "elite":
-		group.append(_typed(0, 18, 80.0, true))
+		group.append(_typed(0, 18, ACT_SCALING.ELITE_SPEED, true))
 	for i in shooters:
-		group.append(_typed(1, 8, 60.0))
+		group.append(_typed(1, 8, ACT_SCALING.SHOOTER_SPEED))
 	while group.size() < count:
-		group.append(_typed(0, 6, 90.0))
+		group.append(_typed(0, 6, ACT_SCALING.CHASER_SPEED))
 	group.shuffle() # so both waves get a share of each kind
 	return group
 
@@ -651,7 +651,9 @@ func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array
 	var e = ENEMY_SCENE.instantiate()
 	e.enemy_type = type
 	e.max_hp = ACT_SCALING.enemy_hp(hp, act, boss)
-	e.move_speed = speed
+	e.tempo = ACT_SCALING.tempo(act)
+	e.lead = ACT_SCALING.lead(act)
+	e.move_speed = speed * e.tempo
 	e.resistances = res
 	e.vulnerabilities = vuln
 	e.is_boss = boss

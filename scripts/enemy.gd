@@ -13,8 +13,7 @@ enum EnemyType { CHASER, SHOOTER }
 @export var is_elite := false
 
 const CONTACT_RANGE := 40.0 # two 28px bodies touch 28 apart face on, 39.6 corner to corner
-const CONTACT_COOLDOWN := 1.0
-const SHOOT_INTERVAL := 2.0
+const TUNING := preload("res://scripts/act_scaling.gd")
 const SHOOT_MIN := 200.0
 const SHOOT_MAX := 320.0
 const BOSS_BODY := Vector2(60, 72)
@@ -26,6 +25,8 @@ void fragment() { COLOR.rgb = mix(COLOR.rgb, vec3(1.0), flash); }"
 
 static var _flash_shader: Shader
 
+var tempo := 1.0 # act aggression; set by main before the enemy enters the tree
+var lead := 0.0
 var hp: int
 var dead := false
 var _player: Node2D
@@ -85,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	if enemy_type == EnemyType.CHASER:
 		velocity = nav.steer(global_position, _player.global_position, body_half) * move_speed
 		if dist <= (ELITE_CONTACT if is_elite else CONTACT_RANGE) and _timer <= 0.0:
-			_timer = CONTACT_COOLDOWN
+			_timer = TUNING.CONTACT_COOLDOWN / tempo
 			_player.take_hit(1)
 	else:
 		var sees: bool = not nav.blocked(global_position, _player.global_position, 5.0)
@@ -96,17 +97,26 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = Vector2.ZERO
 		if sees and _timer <= 0.0 and dist <= SHOOT_MAX + 100.0:
-			_timer = SHOOT_INTERVAL
+			_timer = (TUNING.BOSS_SHOOT_INTERVAL if is_boss else TUNING.SHOOT_INTERVAL) / tempo
+			var speed := TUNING.BOLT_SPEED * tempo
+			var aim := _aim_at(speed)
 			if is_boss:
 				for a in [-0.3, 0.0, 0.3]:
-					get_parent().spawn_enemy_bolt(global_position, dir.rotated(a))
+					get_parent().spawn_enemy_bolt(global_position, aim.rotated(a), speed)
 			else:
-				get_parent().spawn_enemy_bolt(global_position, dir)
+				get_parent().spawn_enemy_bolt(global_position, aim, speed)
 	visual.flip_h = to.x < 0.0
 	visual.play("run" if velocity != Vector2.ZERO else "idle")
 	velocity += _knock
 	_knock = _knock.move_toward(Vector2.ZERO, 1400.0 * delta)
 	move_and_slide()
+
+
+## Toward where the player will be, by `lead`. A dash is not extrapolated.
+func _aim_at(bolt_speed: float) -> Vector2:
+	var run: Vector2 = (_player.velocity as Vector2).limit_length(_player.SPEED)
+	var flight := global_position.distance_to(_player.global_position) / bolt_speed
+	return global_position.direction_to(_player.global_position + run * flight * lead)
 
 
 ## src: world position of the hit source (knockback pushes away from it).
