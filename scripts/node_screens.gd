@@ -73,8 +73,12 @@ func _show_shop() -> void:
 		if item.has("weapon"):
 			var w: WeaponCard = item.weapon
 			var type_name: String = WeaponCard.DamageType.keys()[w.damage_type].capitalize()
+			var text := "%d gold - %s (%s, %d dmg, %d charges)" % [WEAPON_PRICE, w.card_name, type_name, w.base_damage, w.max_charges]
+			var owned: int = _main.deck.slot_of(w)
+			if owned >= 0:
+				text = "%d gold - %s (UPGRADE +%d dmg)" % [WEAPON_PRICE, _main.deck.hand[owned].card_name, UPGRADE_DMG]
 			options.append({
-				"text": "%d gold - %s (%s, %d dmg, %d charges)" % [WEAPON_PRICE, w.card_name, type_name, w.base_damage, w.max_charges],
+				"text": text,
 				"disabled": _main.gold < WEAPON_PRICE,
 				"action": _buy_weapon.bind(item),
 			})
@@ -92,6 +96,13 @@ func _show_shop() -> void:
 
 func _buy_weapon(item: Dictionary) -> void:
 	var w: WeaponCard = item.weapon
+	var owned: int = _main.deck.slot_of(w)
+	if owned >= 0:
+		_main.gold -= WEAPON_PRICE
+		_stock.erase(item)
+		_main.deck.upgrade(owned, UPGRADE_DMG)
+		_show_shop()
+		return
 	_pick_slot("Replace which slot?",
 		func(i: int) -> bool: return _main.deck.can_equip(i, w),
 		func(i: int) -> void:

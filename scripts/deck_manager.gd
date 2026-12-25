@@ -63,6 +63,23 @@ func start_reload(slot: int) -> void:
 	changed.emit()
 
 
+## Slot holding the same weapon as `card` (rest upgrades add "+" to the name), else -1.
+func slot_of(card: WeaponCard) -> int:
+	for i in SLOTS:
+		if hand[i].card_name.rstrip("+") == card.card_name.rstrip("+"):
+			return i
+	return -1
+
+
+## Upgrades a slot's card in place and refills it.
+func upgrade(slot: int, bonus: int) -> void:
+	hand[slot].base_damage += bonus
+	hand[slot].card_name += "+"
+	charges[slot] = hand[slot].max_charges
+	reload_left[slot] = 0.0
+	changed.emit()
+
+
 func can_equip(slot: int, card: WeaponCard) -> bool:
 	for i in SLOTS:
 		if i != slot and hand[i].damage_type == card.damage_type:
