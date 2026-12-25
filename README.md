@@ -2,7 +2,7 @@
 
 A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter the Gungeon / Hades combat, Balatro-style left-to-right Charm multipliers, Slay the Spire run progression, and all 13 D&D 5e damage types.
 
-![Main menu](GIFs/main_menu.gif)
+![Main menu](GIFs/main_menu_title.gif)
 
 ## Features
 
