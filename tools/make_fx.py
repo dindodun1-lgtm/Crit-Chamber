@@ -196,6 +196,12 @@ def charm_token():
     return img
 
 
+def sleep_z():
+    img = Image.new("RGBA", (7, 7))
+    stamp(img, 0, ["#######", "#wwwww#", "####w##", "##ww###", "#ww####", "#wwwww#", "#######"])
+    return img
+
+
 def stamp(img, x0, rows):
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
@@ -207,7 +213,7 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in {"slash_arc": slash, "muzzle_flash": muzzle, "impact_spark": spark,
                        "dust_puff": dust, "floor_scuff": scuff, "crosshair": crosshair,
-                       "cards": cards, "charm_token": charm_token}.items():
+                       "cards": cards, "charm_token": charm_token, "sleep_z": sleep_z}.items():
         image = make()
         assert set(image.getchannel("A").tobytes()) <= {0, 255}
         image.save(os.path.join(OUT, name + ".png"))

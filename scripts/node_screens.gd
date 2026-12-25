@@ -125,9 +125,10 @@ func _choose_tune(item: Dictionary) -> void:
 	_pick_slot("Speed up which weapon?",
 		func(i: int) -> bool: return hand[i].can_speed() and _main.gold >= _tune_price(hand[i]),
 		func(i: int) -> void:
-			_main.gold -= _tune_price(hand[i])
+			visible = false
 			_stock.erase(item)
-			_main.deck.upgrade(i, true)
+			var price := _tune_price(hand[i])
+			await _main.cutscene.shop_tune(_art(hand[i]), _pay.bind(price), _main.deck.upgrade.bind(i, true))
 			_show_shop(),
 		_show_shop,
 		func(i: int) -> String:
@@ -139,26 +140,36 @@ func _buy_weapon(item: Dictionary) -> void:
 	var w: WeaponCard = item.weapon
 	var owned: int = _main.deck.slot_of(w)
 	if owned >= 0:
-		_main.gold -= _duplicate_price(_main.deck.hand[owned])
+		visible = false
 		_stock.erase(item)
-		_main.deck.upgrade(owned)
+		await _main.cutscene.shop_sell(_art(w), _pay.bind(_duplicate_price(_main.deck.hand[owned])), _main.deck.upgrade.bind(owned))
 		_show_shop()
 		return
 	_pick_slot("Replace which slot?",
 		func(i: int) -> bool: return _main.deck.can_equip(i, w),
 		func(i: int) -> void:
-			if _main.deck.equip(i, w):
-				_main.gold -= WEAPON_PRICE
-				_stock.erase(item)
+			visible = false
+			_stock.erase(item)
+			await _main.cutscene.shop_sell(_art(w), _pay.bind(WEAPON_PRICE), _main.deck.equip.bind(i, w))
 			_show_shop(),
 		_show_shop)
 
 
 func _buy_charm(item: Dictionary) -> void:
-	_main.gold -= CHARM_PRICE
-	_main.player.charms.append(item.charm)
+	visible = false
 	_stock.erase(item)
+	await _main.cutscene.shop_sell(_main.cutscene.TOKEN, _pay.bind(CHARM_PRICE), func() -> void:
+		_main.player.charms.append(item.charm)
+		_main.get_node("HUD").charm_gained())
 	_show_shop()
+
+
+func _pay(price: int) -> void:
+	_main.gold -= price
+
+
+func _art(card: WeaponCard) -> Texture2D:
+	return load(Sprites.DIR + "weapon_" + card.sprite_name + ".png")
 
 
 func _unowned_charms() -> Array[Charm]:
@@ -204,17 +215,17 @@ func _open_chest() -> void:
 	visible = false
 	if randf() < 0.6:
 		var found := ACT_SCALING.gold(40, _main.act)
-		await _main.event_scene.chest_gold(func() -> void: _main.gold += found)
+		await _main.cutscene.chest_gold(func() -> void: _main.gold += found)
 		_result("Gold! +%d" % found)
 	else:
-		await _main.event_scene.chest_ambush()
+		await _main.cutscene.chest_ambush()
 		ambush.emit()
 
 
 func _offer_blood() -> void:
 	var charm: Charm = _unowned_charms().pick_random()
 	visible = false
-	await _main.event_scene.altar_offer(
+	await _main.cutscene.altar_offer(
 		func() -> void: _main.player.hp -= 1, # once per heart, three hearts
 		func() -> void: _main.player.charms.append(charm))
 	_result("You gain %s (%s)" % [charm.charm_name, charm.description])
@@ -224,7 +235,7 @@ func _gamble() -> void:
 	visible = false
 	_main.gold -= 20
 	var won := randf() < 0.5
-	await _main.event_scene.gamble(won, func() -> void: _main.gold += 50)
+	await _main.cutscene.gamble(won, func() -> void: _main.gold += 50)
 	if won:
 		_result("You win 50 gold!")
 	else:
@@ -246,7 +257,9 @@ func open_rest() -> void:
 
 func _rest() -> void:
 	var player: Node = _main.player
-	player.hp = mini(player.hp + REST_HEAL, player.max_hp)
+	visible = false
+	var hearts := mini(REST_HEAL, player.max_hp - player.hp)
+	await _main.cutscene.camp_sleep(hearts, func() -> void: player.hp += 1)
 	_close()
 
 
@@ -257,5 +270,6 @@ func _choose_upgrade(speed: bool) -> void:
 
 
 func _upgrade(slot: int, speed: bool) -> void:
-	_main.deck.upgrade(slot, speed)
+	visible = false
+	await _main.cutscene.camp_forge(_art(_main.deck.hand[slot]), speed, _main.deck.upgrade.bind(slot, speed))
 	_close()

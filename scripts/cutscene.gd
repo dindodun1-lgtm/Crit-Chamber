@@ -1,10 +1,11 @@
 extends Node2D
-## Short cutscenes for the event rooms. Lives inside the room's set, so leaving frees everything.
+## Short cutscenes for the shop, event and rest rooms. Lives inside the room's set, so leaving frees everything.
 ## Each scene is one tween: skipping just steps it to the end, and every state change
 ## (gold, HP, charm) is a callback in it, so a skipped scene pays out exactly the same.
 
 const CARDS := preload("res://assets/fx/cards.png")
 const TOKEN := preload("res://assets/fx/charm_token.png")
+const SLEEP := preload("res://assets/fx/sleep_z.png")
 const PROP := preload("res://scripts/room_prop.gd")
 const UI := preload("res://scripts/ui.gd")
 const PX := Sprites.SCALE
@@ -13,6 +14,9 @@ const SKIP_AFTER := 0.2 # so the key press that started a scene can't also skip 
 const GOLD: Array[Color] = [Color("facb3e"), Color("ee8e2e"), Color("fdf7ed")]
 const BLOOD: Array[Color] = [Color("da4e38"), Color("9f294e"), Color("ff6a4a")]
 const DARK: Array[Color] = [Color("9f29c8"), Color("5f2d56"), Color("da4e38")]
+const EMBERS: Array[Color] = [Color("ee8e2e"), Color("facb3e"), Color("da4e38")]
+const WIND: Array[Color] = [Color("72d6ce"), Color("fdf7ed")]
+const HOT_METAL := Color(1.6, 0.85, 0.5)
 const BACK := 0
 const WIN := 1
 const LOSE := 2
@@ -227,7 +231,191 @@ func gamble(won: bool, pay: Callable) -> void:
 	await _end()
 
 
+# --- Shop
+
+## The dwarf hops to attention and his wares jump along the counter.
+func shop_intro() -> void:
+	_begin()
+	_tw.tween_interval(0.2)
+	_hop(_set.prop("dwarf_m"), 15.0, 0.12)
+	_tw.tween_callback(Sfx.play.bind("reload"))
+	var wares: Array[Node2D] = []
+	for p: Node2D in _set.props:
+		if p.art.begins_with("flask") and p.position.y > -160.0 and absf(p.position.x) < 100.0:
+			wares.append(p)
+	for w in wares:
+		_hop(w, 12.0, 0.07)
+		_tw.parallel().tween_callback(_burst.bind(w.position - Vector2(0, 45), GOLD, 4, 70.0, 20.0))
+	_tw.tween_interval(0.1)
+	await _end()
+
+
+## Coins over the counter, goods held up, then thrown to the player.
+func shop_sell(goods: Texture2D, pay: Callable, give: Callable) -> void:
+	_begin()
+	_pay_dealer(pay)
+	var item := _actor(goods, _counter())
+	_tw.tween_callback(item.show)
+	_tw.tween_property(item, "position", _counter() - Vector2(0, 100), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tw.tween_callback(_burst.bind(_counter() - Vector2(0, 100), GOLD, 18, 170.0, 0.0))
+	_hop(_set.prop("dwarf_m"), 12.0, 0.08)
+	_tw.tween_interval(0.12)
+	_hand_over(item, _counter() - Vector2(0, 100), give)
+	await _end()
+
+
+## The weapon goes to the dwarf, who hammers it and throws it back.
+func shop_tune(weapon: Texture2D, pay: Callable, give: Callable) -> void:
+	_begin()
+	_pay_dealer(pay)
+	var item := _hand_in(weapon, _counter())
+	_hammer(item, _counter(), 3)
+	_hand_over(item, _counter(), give)
+	await _end()
+
+
+func _counter() -> Vector2:
+	return _set.station_pos() - Vector2(0, 56)
+
+
+func _pay_dealer(pay: Callable) -> void:
+	var from: Vector2 = _main.player.global_position
+	_tw.tween_interval(0.12)
+	for i in 3:
+		var coin := _actor(load(Sprites.DIR + "coin_anim_f0.png"), from)
+		var spot := _counter() + Vector2((i - 1) * 20, 6)
+		_tw.tween_callback(coin.show)
+		_tw.tween_method(_arc.bind(coin, from, spot, 45.0), 0.0, 1.0, 0.11)
+		_tw.tween_callback(coin.hide)
+		_tw.tween_callback(_burst.bind(spot, GOLD, 4, 80.0, 40.0))
+	_tw.tween_callback(pay)
+	_tw.tween_callback(Sfx.play.bind("reload"))
+
+
+# --- Campsite
+
+## The fire leaps up to greet you and you crouch beside it.
+func camp_intro() -> void:
+	_begin()
+	_tw.tween_interval(0.2)
+	_tw.tween_callback(_main.player.settle.bind(0.55))
+	_tw.tween_callback(_burst.bind(_fire(), EMBERS, 22, 70.0, 210.0))
+	_surge(1.45, 0.2)
+	_surge(1.0, 0.35)
+	_tw.tween_callback(_main.player.settle.bind(0.0))
+	await _end()
+
+
+## Night falls, you doze by the fire, and morning brings the hearts back one by one.
+func camp_sleep(hearts: int, heal: Callable) -> void:
+	_begin()
+	var bed: Vector2 = _main.player.global_position
+	_tw.tween_callback(_main.player.settle.bind(1.0))
+	_tw.tween_callback(_main.player.show_weapon.bind(false))
+	_surge(0.2, 0.5)
+	for i in 3:
+		var z := _actor(SLEEP, bed + Vector2(16, -34))
+		_tw.tween_callback(z.show)
+		_tw.tween_property(z, "position", bed + Vector2(40 + i * 5, -96), 0.42).set_ease(Tween.EASE_OUT)
+		_tw.parallel().tween_property(z, "scale", Vector2(PX, PX), 0.2).from(Vector2.ZERO)
+		_tw.tween_callback(z.hide)
+	_surge(1.35, 0.5) # dawn
+	_tw.parallel().tween_callback(_burst.bind(_fire(), EMBERS, 18, 70.0, 190.0))
+	for i in hearts:
+		var heart := _actor(load(Sprites.DIR + "ui_heart_full.png"), _fire())
+		_tw.tween_callback(heart.show)
+		_tw.tween_method(_arc.bind(heart, _fire(), bed, 80.0), 0.0, 1.0, 0.24)
+		_tw.tween_callback(heart.hide)
+		_tw.tween_callback(heal)
+		_tw.tween_callback(Sfx.play.bind("reload"))
+		_tw.tween_callback(_burst.bind(bed, BLOOD, 10, 120.0, 60.0))
+	_tw.tween_callback(func() -> void:
+		_main.player.settle(0.0)
+		_main.player.show_weapon(true)
+		_main.player.flinch() # a stretch on waking
+		Sfx.play("reward_pick"))
+	_surge(1.0, 0.25)
+	_tw.tween_interval(0.2)
+	await _end()
+
+
+## The weapon heats over the fire, then is hammered (damage) or spun to a blur (speed).
+func camp_forge(weapon: Texture2D, speed: bool, give: Callable) -> void:
+	_begin()
+	_tw.tween_interval(0.15)
+	var spot := _fire() - Vector2(0, 62)
+	var item := _hand_in(weapon, spot)
+	_tw.tween_callback(_burst.bind(_fire(), EMBERS, 20, 70.0, 220.0))
+	_surge(1.4, 0.25)
+	_tw.parallel().tween_property(item, "modulate", HOT_METAL, 0.3)
+	if speed:
+		_tw.tween_property(item, "rotation", TAU * 4.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		for i in 9:
+			_tw.parallel().tween_callback(_burst.bind(spot, WIND, 5, 230.0, 0.0)).set_delay(i * 0.08)
+		_tw.parallel().tween_callback(Sfx.play.bind("shot")).set_delay(0.3)
+		_tw.tween_callback(item.set_rotation.bind(0.0))
+	else:
+		_hammer(item, spot, 3)
+	_tw.tween_property(item, "modulate", Color.WHITE, 0.15)
+	_surge(1.0, 0.15)
+	_hand_over(item, spot, give)
+	await _end()
+
+
+func _fire() -> Vector2:
+	return _set.prop("campfire").position - Vector2(0, 6)
+
+
+# --- Weapon work, shared by the dwarf and the campfire
+
+## The player's weapon leaves the hand and lands at `spot`.
+func _hand_in(weapon: Texture2D, spot: Vector2) -> Sprite2D:
+	var from: Vector2 = _main.player.global_position
+	var item := _actor(weapon, from)
+	_tw.tween_callback(func() -> void:
+		item.show()
+		_main.player.show_weapon(false))
+	_tw.tween_method(_arc.bind(item, from, spot, 50.0), 0.0, 1.0, 0.24)
+	return item
+
+
+func _hammer(item: Sprite2D, spot: Vector2, hits: int) -> void:
+	var tool := _actor(load(Sprites.DIR + "weapon_hammer.png"), spot + Vector2(34, -30))
+	tool.offset = Vector2(0, -8) # swings from the grip
+	tool.rotation = 0.5
+	_tw.tween_callback(tool.show)
+	for i in hits:
+		_tw.tween_property(tool, "rotation", 0.8, 0.1).set_ease(Tween.EASE_OUT)
+		_tw.tween_property(tool, "rotation", -1.2, 0.06).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		_tw.tween_callback(func() -> void:
+			Sfx.play("hit")
+			_main.add_trauma(0.22 + i * 0.06)
+			_burst(spot, EMBERS, 14 + i * 6, 220.0, 90.0))
+		_tw.tween_property(item, "scale", Vector2(PX, PX), 0.09).from(Vector2(PX * 1.3, PX * 0.75))
+	_tw.tween_callback(tool.hide)
+
+
+## Goods fly to the player, and only then count as theirs.
+func _hand_over(item: Sprite2D, from: Vector2, give: Callable) -> void:
+	var home: Vector2 = _main.player.global_position
+	_tw.tween_method(_arc.bind(item, from, home, 50.0), 0.0, 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_callback(func() -> void:
+		item.hide()
+		_main.player.show_weapon(true)
+		give.call())
+	_tw.tween_callback(_collect.bind(func() -> void: pass))
+	_tw.tween_interval(0.25)
+
+
 # --- Staging
+
+## Hops the art, not the prop: moving the prop would change its draw order.
+func _hop(prop: Node2D, height: float, seconds: float) -> void:
+	var art: Node2D = prop.get_child(0)
+	var y := art.position.y
+	_tw.tween_property(art, "position:y", y - height, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tw.tween_property(art, "position:y", y, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
 
 func _begin() -> void:
 	for c in get_children():

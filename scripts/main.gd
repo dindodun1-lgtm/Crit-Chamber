@@ -25,7 +25,7 @@ const REWARD_SCREEN := preload("res://scripts/reward_screen.gd")
 const ACT_SCALING := preload("res://scripts/act_scaling.gd")
 const UI := preload("res://scripts/ui.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
-const EVENT_SCENE := preload("res://scripts/event_scene.gd")
+const CUTSCENE := preload("res://scripts/cutscene.gd")
 const FX := preload("res://scripts/fx.gd")
 const ENEMY_BOLT_COLOR := Color(0.8, 0.4, 1.0)
 
@@ -71,7 +71,7 @@ var _decor: Node2D
 var _set: Node2D # props and lights of a non-fight room, else null
 var _station_used := false
 var _event := 0
-var event_scene: Node2D # cutscenes of an event room, freed with it
+var cutscene: Node2D # scenes of a non-fight room, freed with it
 var _zoom_tween: Tween
 
 const ARENA_HALF := Vector2(640, 460)
@@ -175,9 +175,6 @@ func _enter_node(index: int) -> void:
 		RUN_MAP.Type.EVENT:
 			_event = randi() % 3
 			_enter_set([ROOM_SETS.crypt(), ROOM_SETS.shrine(), ROOM_SETS.gambler()][_event])
-			event_scene = EVENT_SCENE.new()
-			_set.add_child(event_scene)
-			event_scene.setup(self, _set)
 		RUN_MAP.Type.REST:
 			_enter_set(ROOM_SETS.camp(_theme.name))
 
@@ -186,6 +183,9 @@ func _enter_node(index: int) -> void:
 func _enter_set(layout: Dictionary) -> void:
 	_station_used = false
 	_load_layout(layout)
+	cutscene = CUTSCENE.new()
+	_set.add_child(cutscene)
+	cutscene.setup(self, _set)
 	_place_player()
 
 
@@ -202,9 +202,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _open_station() -> void:
 	_station_used = true
 	player.set_physics_process(false)
-	if _node_type == RUN_MAP.Type.EVENT:
-		await event_scene.intro(_event)
-	frame_station(false)
+	match _node_type:
+		RUN_MAP.Type.SHOP:
+			await cutscene.shop_intro()
+		RUN_MAP.Type.EVENT:
+			await cutscene.intro(_event)
+		RUN_MAP.Type.REST:
+			await cutscene.camp_intro()
 	match _node_type:
 		RUN_MAP.Type.SHOP:
 			_screens.open_shop()

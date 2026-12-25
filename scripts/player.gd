@@ -116,6 +116,15 @@ func flinch() -> void:
 	_rig.punch(Vector2(1.25, 0.75))
 
 
+## Cutscene poses: 0 stands, 1 is a full crouch.
+func settle(amount: float) -> void:
+	_rig.crouch = amount
+
+
+func show_weapon(on: bool) -> void:
+	_weapon.visible = on
+
+
 func _swap_pop() -> void:
 	var tw := _new_grip_tween()
 	_grip.scale = Vector2(0.3, 0.3)

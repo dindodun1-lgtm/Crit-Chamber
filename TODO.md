@@ -10,7 +10,7 @@
 - [ ] Replace the placeholder sound effects in `assets/sfx/`
 
 ## Done
-- [x] Skippable cutscenes for the three event rooms
+- [x] Skippable cutscenes for the event, shop and rest rooms
 - [x] Animation pass: dash ghosts, weapon motion, attack telegraphs, deaths, trails, impacts, damage numbers and Charm pops
 - [x] Fixed weapon slots with manual reload, and unique damage types (3 slots, later 2)
 - [x] Choose which slot a reward weapon replaces

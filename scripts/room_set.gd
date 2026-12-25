@@ -10,7 +10,7 @@ var _station: Dictionary = {}
 var _prompt: Label
 var _lights: Array[PointLight2D] = []
 var _time := 0.0
-var props: Array[Node2D] = [] # in layout order; event_scene.gd animates them
+var props: Array[Node2D] = [] # in layout order; cutscene.gd animates them
 var surge := 1.0 # light strength, raised for a moment by event scenes
 
 
