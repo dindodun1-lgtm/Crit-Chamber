@@ -2,23 +2,7 @@
 
 A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter the Gungeon / Hades combat, Balatro-style left-to-right Charm multipliers, Slay the Spire run progression, and all 13 D&D 5e damage types.
 
-## Gameplay
-
-**Main menu**
-
 ![Main menu](GIFs/main_menu.gif)
-
-**Combat with the Force Orb**
-
-![Fighting with the Force Orb in a pillared room](GIFs/force_orb_combat.gif)
-
-**Boss fight**
-
-![Choosing the Boss node on the map, then fighting the boss](GIFs/boss_fight.gif)
-
-**Blood Altar**
-
-![Picking an Event on the Act 2 map and visiting the Blood Altar](GIFs/blood_altar.gif)
 
 ## Features
 
@@ -30,12 +14,16 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - **Charms** (up to 5) apply left to right, then Resistance (×0.5) or Vulnerability (×2).
 - Walls, pillars and crates block movement, shots and melee for both sides. Enemies path around them.
 
+![Fighting with the Force Orb in a pillared room](GIFs/force_orb_combat.gif)
+
 ### A run
 - Each act is a branching map of 7 columns: Fight, Shop, Event and Rest nodes leading to a Boss.
 - Beating a boss lets you descend: you keep your weapons, Charms and gold, and heal 2 HP. Each act has a new map and theme (stone, mossy, cracked or blood).
 - Clearing Act 3 is a victory, and you can keep descending endlessly.
 - Enemy HP (×1.45), boss HP (×1.6) and fight and chest gold (+25% of the Act 1 amount) scale per act.
 - Enemies also get more aggressive: speed, bolt speed and attack rate rise to 115% in Act 2 and 130% in Act 3, and shooters start leading their aim.
+
+![Choosing the Boss node on the map, then fighting the boss](GIFs/boss_fight.gif)
 
 ### Fight rooms
 - 10 layouts: open halls, pillars, central obstacles, split rooms and cramped rooms.
@@ -49,6 +37,8 @@ Walk up and press **E**.
 - **Shop:** weapons (50 gold), Charms (75) and one speed tune-up (60, +30 per speed level already on that weapon). Buying a weapon you already carry gives it +1 damage level and costs 50, 90, then 130.
 - **Events:** a Cursed Chest (gold or an ambush), a Blood Altar (3 HP for a Charm) or a Gambler (bet 20 gold to win 50).
 - **Campsite:** heal 3 HP, or give one weapon a damage or speed level.
+
+![Picking an Event on the Act 2 map and visiting the Blood Altar](GIFs/blood_altar.gif)
 
 ## Controls
 | Input | Action |
