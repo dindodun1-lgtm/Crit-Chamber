@@ -6,7 +6,13 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - **Movement & Combat:** 8-way WASD movement, mouse aim, dash with invincibility frames.
 - **Unique 3-Card Weapon Hand:** All 3 equipped weapons must have different D&D 5e damage types (Physical, Elemental, Planar).
 - **Charm Multiplier Pipeline:** Left-to-right Balatro-style modifiers applied before D&D Resistance (×0.5) and Vulnerability (×2).
-- **Room & Boss Loop:** Clear rooms to draft new Elemental/Planar weapons or Charms; Boss spawns every 3rd room.
+- **Branching Run Map:** Each act is a map of 7 columns. Pick a path through Fight, Shop, Event and Rest nodes to reach the Boss, which ends the act.
+- **Run Gold:** Fights and events earn gold. Spend it in shops on weapons (50) or charms (75).
+- **Events:** Cursed Chest (gold or an ambush), Blood Altar (HP for a Charm), Gambler (gold bet).
+- **Rest:** Heal 3 HP, or upgrade one weapon's damage by 2.
+- **Rewards:** Fights reward a weapon, a Charm, or healing. New weapons replace a chosen slot.
+- **Weapon Art:** Each weapon shows its sprite on the aim pivot.
+- **Placeholder SFX:** Shot, hit, enemy death, reload, reward pick and player hurt, routed through the `Sfx` autoload (`assets/sfx/`).
 
 ## Controls
 - **WASD** — Move
@@ -14,7 +20,7 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - **Left Click** — Fire / Attack
 - **Space** — Dash (i-frames)
 - **1 / 2 / 3** — Switch weapon slot
-- **R** — Discard / Reload (planned rework)
+- **R** — Reload the active slot (Gungeon-style, takes time)
 
 ## Running Locally
 Open the project folder in **Godot 4.8** and press **F5**.
