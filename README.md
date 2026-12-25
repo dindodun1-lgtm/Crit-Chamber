@@ -16,7 +16,7 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - Charm chips in the top-left light up left to right as they apply to a hit.
 - Walls, pillars and crates block movement, shots and melee for both sides. Enemies path around them.
 
-![Fighting with the Force Orb in a pillared room](GIFs/force_orb_combat.gif)
+![Fighting an ogre and its goblins with the Venom Needle](GIFs/combat.gif)
 
 ### A run
 - Each act is a branching map of 7 columns: Fight, Shop, Event and Rest nodes leading to a Boss.
@@ -25,7 +25,7 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - Enemy HP (×1.45), boss HP (×1.6) and fight and chest gold (+25% of the Act 1 amount) scale per act.
 - Enemies also get more aggressive: speed, bolt speed and attack rate rise to 115% in Act 2 and 130% in Act 3, and shooters start leading their aim.
 
-![Choosing the Boss node on the map, then fighting the boss](GIFs/boss_fight.gif)
+![Dodging and beating the Act 2 boss](GIFs/boss_fight.gif)
 
 ### Fight rooms
 - 10 layouts: open halls, pillars, central obstacles, split rooms and cramped rooms.
@@ -40,7 +40,13 @@ Walk up and press **E**. Every room plays short cutscenes; press **E**, **Space*
 - **Events:** a Cursed Chest (gold or an ambush), a Blood Altar (3 HP for a Charm) or a Gambler (bet 20 gold to win 50).
 - **Campsite:** heal 3 HP, or give one weapon a damage or speed level.
 
-![Picking an Event on the Act 2 map and visiting the Blood Altar](GIFs/blood_altar.gif)
+| Cursed Chest | Blood Altar |
+|---|---|
+| ![Opening the Cursed Chest for gold](GIFs/cursed_chest.gif) | ![Offering three hearts to the Blood Altar for a Charm](GIFs/blood_altar.gif) |
+
+| Campsite | Shop |
+|---|---|
+| ![Tuning a weapon on the campsite anvil](GIFs/campsite_tuning.gif) | ![The dwarf hammering a weapon on his anvil](GIFs/shop_anvil.gif) |
 
 ## Controls
 | Input | Action |
