@@ -1,15 +1,31 @@
 # TODO
 
 ## Next up
+- [ ] Procedural map generation with objects and scenery
+- [ ] Distinct act biomes: cave, forest, underwater and cloud skies (the current themes are stone, mossy, cracked and blood)
+- [ ] HUD overhaul
+  - [ ] Slimmer corner boxes
+  - [ ] Trailing HP bar
+  - [ ] 5-slot Charm strip
+  - [ ] Sleeker dual weapon cards
+  - [ ] Cleaner Tab inventory
 - [ ] Playtest the faster enemies, longer dash cooldown and weapon speed upgrades across Acts 1-3
 
 ## Open questions
 - [ ] Endless acts have no enemy cap (Act 8's fifth fight is 48 enemies). Slow the growth after Act 3?
 
 ## Later
-- [ ] Replace the placeholder sound effects in `assets/sfx/`
+- [ ] Audio pass
+  - [ ] Replace the placeholder sound effects in `assets/sfx/`
+  - [ ] Add sounds for crits, weapon swaps, dashes and UI clicks
+  - [ ] Looping dungeon music track
+- [ ] More enemy variety
+- [ ] Readable weakness/resistance badges on enemies
+- [ ] Distinct bosses for Acts 1-3 (they currently share one)
+- [ ] Free playable demo, once the audio is in place
 
 ## Done
+- [x] Gameplay GIFs in the README
 - [x] Anvil, quench bucket and grindstone in the shop and campsites, used by the upgrade scenes
 - [x] Skippable cutscenes for the event, shop and rest rooms
 - [x] Animation pass: dash ghosts, weapon motion, attack telegraphs, deaths, trails, impacts, damage numbers and Charm pops

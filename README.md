@@ -90,11 +90,16 @@ Open the project folder in **Godot 4.8** and press **F5**. The game starts at th
 - [x] Animation pass, and cutscenes for the shop, event and campsite rooms
 
 **Next**
+- [ ] Procedural maps with objects and scenery, and a distinct biome for each act: cave, forest, underwater and cloud skies
+- [ ] HUD overhaul: slimmer corner boxes, a trailing HP bar, a 5-slot Charm strip, sleeker weapon cards and a cleaner inventory
 - [ ] Balance playtest of Acts 1-3: enemy speed, dash cooldown and weapon speed upgrades
 
 **Later**
+- [ ] Audio pass: new sounds for hits, crits, reloads, weapon swaps, dashes and menus, plus a looping dungeon track
+- [ ] More enemy variety, and a distinct boss for each of Acts 1-3
+- [ ] Easy-to-read weakness and resistance badges on enemies
 - [ ] Decide whether to slow enemy growth in endless acts (currently uncapped)
-- [ ] Replace the placeholder sound effects
+- [ ] Free playable demo, once the audio is in place
 
 The detailed list is in [TODO.md](TODO.md). Ideas are welcome, see below.
 
