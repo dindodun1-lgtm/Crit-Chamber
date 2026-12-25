@@ -40,13 +40,21 @@ Walk up and press **E**. Every room plays short cutscenes; press **E**, **Space*
 - **Events:** a Cursed Chest (gold or an ambush), a Blood Altar (3 HP for a Charm) or a Gambler (bet 20 gold to win 50).
 - **Campsite:** heal 3 HP, or give one weapon a damage or speed level.
 
-| Cursed Chest | Blood Altar |
-|---|---|
-| ![Opening the Cursed Chest for gold](GIFs/cursed_chest.gif) | ![Offering three hearts to the Blood Altar for a Charm](GIFs/blood_altar.gif) |
+**Cursed Chest**
 
-| Campsite | Shop |
-|---|---|
-| ![Tuning a weapon on the campsite anvil](GIFs/campsite_tuning.gif) | ![The dwarf hammering a weapon on his anvil](GIFs/shop_anvil.gif) |
+![Opening the Cursed Chest for gold](GIFs/cursed_chest.gif)
+
+**Blood Altar**
+
+![Offering three hearts to the Blood Altar for a Charm](GIFs/blood_altar.gif)
+
+**Campsite**
+
+![Tuning a weapon on the campsite anvil](GIFs/campsite_tuning.gif)
+
+**Shop**
+
+![The dwarf hammering a weapon on his anvil](GIFs/shop_anvil.gif)
 
 ## Controls
 | Input | Action |
