@@ -81,7 +81,22 @@ Open the project folder in **Godot 4.8** and press **F5**. The game starts at th
 | `tests/` | Unit tests, run with the test runner of the Godot AI plugin in `addons/` |
 | `docs/superpowers/` | Design specs and plans for each phase |
 
-See [TODO.md](TODO.md) for what's next.
+## Roadmap
+**Done**
+- [x] Branching map with Fight, Shop, Event, Rest and Boss rooms
+- [x] 13 weapons covering all 13 damage types, plus Charms and weapon upgrades
+- [x] Multi-act runs with scaling enemies, timed waves and endless descent
+- [x] Room layouts, act themes and pixel art
+- [x] Animation pass, and cutscenes for the shop, event and campsite rooms
+
+**Next**
+- [ ] Balance playtest of Acts 1-3: enemy speed, dash cooldown and weapon speed upgrades
+
+**Later**
+- [ ] Decide whether to slow enemy growth in endless acts (currently uncapped)
+- [ ] Replace the placeholder sound effects
+
+The detailed list is in [TODO.md](TODO.md). Ideas are welcome, see below.
 
 ## Feedback
 If you come across this repo and give it a play, I'd love your feedback! Feel free to open an issue with bugs, balance thoughts, or weapon/Charm ideas.
