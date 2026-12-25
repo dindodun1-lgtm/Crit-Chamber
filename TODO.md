@@ -22,7 +22,6 @@
 - [ ] More enemy variety
 - [ ] Readable weakness/resistance badges on enemies
 - [ ] Distinct bosses for Acts 1-3 (they currently share one)
-- [ ] Free playable demo, once the audio is in place
 
 ## Done
 - [x] Gameplay GIFs in the README

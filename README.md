@@ -99,7 +99,6 @@ Open the project folder in **Godot 4.8** and press **F5**. The game starts at th
 - [ ] More enemy variety, and a distinct boss for each of Acts 1-3
 - [ ] Easy-to-read weakness and resistance badges on enemies
 - [ ] Decide whether to slow enemy growth in endless acts (currently uncapped)
-- [ ] Free playable demo, once the audio is in place
 
 The detailed list is in [TODO.md](TODO.md). Ideas are welcome, see below.
 
