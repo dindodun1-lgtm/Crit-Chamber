@@ -22,9 +22,23 @@ var last_fired_type := -1
 var _cooldown := 0.0
 var _attacks: Array[Dictionary] = []
 var _enemy_bolts: Array[Dictionary] = []
+var _camera: Camera2D
+var _trauma := 0.0
+var _hitstop_id := 0
+
+const ARENA_HALF := Vector2(640, 460)
+const WALL_T := 40.0
+const SHAKE_MAX_OFFSET := 14.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 
 func _ready() -> void:
+	_camera = player.get_node("Camera2D")
+	player.hurt.connect(add_trauma.bind(0.55))
+	_build_arena()
 	var lucky := Charm.new()
 	lucky.charm_name = "Lucky Coin"
 	lucky.description = "+3 damage on your last shot with a card."
@@ -47,6 +61,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_shake(delta)
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	if player.hp <= 0 or _reward_open:
 		return
@@ -82,10 +97,12 @@ func _try_fire() -> void:
 	if card == null:
 		return
 	_cooldown = 1.0 / maxf(card.fire_rate, 0.01)
+	add_trauma(0.12)
 
 	var shot := {
 		"base": card.base_damage,
 		"dtype": card.damage_type,
+		"color": WeaponCard.color_for(card.damage_type),
 		"is_last": is_last,
 		"swapped": last_fired_type != -1 and last_fired_type != card.damage_type,
 	}
@@ -108,7 +125,7 @@ func _try_fire() -> void:
 
 func _spawn_melee(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	var rect := ColorRect.new()
-	rect.color = Color(0.92, 0.92, 0.92, 0.9)
+	rect.color = Color(shot.color, 0.9)
 	rect.size = Vector2(MELEE_REACH, 12)
 	rect.pivot_offset = Vector2(0, 6)
 	rect.rotation = dir.angle()
@@ -118,12 +135,12 @@ func _spawn_melee(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	for e in _live_enemies():
 		var to: Vector2 = e.global_position - origin
 		if to.length() <= MELEE_REACH + 14.0 and to.normalized().dot(dir) > 0.6:
-			_apply_hit(e, shot)
+			_apply_hit(e, shot, origin)
 
 
 func _spawn_bolt(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	var rect := ColorRect.new()
-	rect.color = Color(1.0, 0.85, 0.3)
+	rect.color = shot.color
 	rect.size = Vector2(16, 6)
 	rect.pivot_offset = rect.size * 0.5
 	rect.rotation = dir.angle()
@@ -132,7 +149,7 @@ func _spawn_bolt(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	_attacks.append({"node": rect, "vel": dir * BOLT_SPEED, "life": BOLT_LIFE, "shot": shot})
 
 
-func _apply_hit(enemy: Node, shot: Dictionary) -> void:
+func _apply_hit(enemy: Node, shot: Dictionary, src: Vector2) -> void:
 	var ctx := {
 		"is_last_shot": shot.is_last,
 		"swapped_type": shot.swapped,
@@ -141,7 +158,77 @@ func _apply_hit(enemy: Node, shot: Dictionary) -> void:
 		"vulnerabilities": enemy.vulnerabilities,
 	}
 	var result := DamageCalc.calculate(shot.base, shot.dtype, player.charms, ctx)
-	enemy.take_damage(result)
+	enemy.take_damage(result, src)
+	var big: bool = result.was_boosted or result.was_vuln
+	if enemy.dead:
+		add_trauma(0.5)
+		_hitstop(0.04)
+	else:
+		add_trauma(0.1)
+		if big:
+			_hitstop(0.035)
+
+
+## Hitstop: real-time timer (ignore_time_scale) so time_scale always returns to 1.0.
+func _hitstop(sec: float) -> void:
+	Engine.time_scale = 0.08
+	_hitstop_id += 1
+	var id := _hitstop_id
+	get_tree().create_timer(sec, true, false, true).timeout.connect(func():
+		if id == _hitstop_id:
+			Engine.time_scale = 1.0
+	)
+
+
+func add_trauma(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
+
+
+func _update_shake(delta: float) -> void:
+	_trauma = maxf(_trauma - delta * 2.2, 0.0)
+	var s := _trauma * _trauma
+	if s <= 0.0:
+		_camera.offset = Vector2.ZERO
+	else:
+		_camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * SHAKE_MAX_OFFSET * s
+
+
+func _build_arena() -> void:
+	var hx := ARENA_HALF.x
+	var hy := ARENA_HALF.y
+	var t := WALL_T
+	var rects := [
+		Rect2(-hx - t, -hy - t, 2.0 * (hx + t), t),
+		Rect2(-hx - t, hy, 2.0 * (hx + t), t),
+		Rect2(-hx - t, -hy, t, 2.0 * hy),
+		Rect2(hx, -hy, t, 2.0 * hy),
+	]
+	for r: Rect2 in rects:
+		var body := StaticBody2D.new()
+		body.name = "Wall"
+		body.position = r.get_center()
+		var cs := CollisionShape2D.new()
+		var shp := RectangleShape2D.new()
+		shp.size = r.size
+		cs.shape = shp
+		body.add_child(cs)
+		var vis := ColorRect.new()
+		vis.position = -r.size * 0.5
+		vis.size = r.size
+		vis.color = Color(0.09, 0.085, 0.11)
+		body.add_child(vis)
+		# lit inner edge so the boundary reads clearly
+		var inner := -r.get_center().normalized()
+		var rim := ColorRect.new()
+		rim.color = Color(0.32, 0.3, 0.36)
+		if absf(inner.y) > absf(inner.x):
+			rim.size = Vector2(r.size.x, 4)
+			rim.position = Vector2(-r.size.x * 0.5, -r.size.y * 0.5 + (r.size.y - 4 if inner.y > 0 else 0))
+		else:
+			rim.size = Vector2(4, r.size.y)
+			rim.position = Vector2(-r.size.x * 0.5 + (r.size.x - 4 if inner.x > 0 else 0), -r.size.y * 0.5)
+		body.add_child(rim)
+		add_child(body)
 
 
 func _live_enemies() -> Array:
@@ -169,7 +256,7 @@ func _update_attacks(delta: float) -> void:
 			var c: Vector2 = node.global_position + node.pivot_offset
 			for e in _live_enemies():
 				if c.distance_to(e.global_position) < 22.0:
-					_apply_hit(e, a["shot"])
+					_apply_hit(e, a["shot"], c)
 					a["life"] = 0.0
 					break
 		if a["life"] <= 0.0:

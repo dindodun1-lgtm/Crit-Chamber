@@ -21,6 +21,7 @@ var hp: int
 var dead := false
 var _player: Node2D
 var _timer := 0.0
+var _knock := Vector2.ZERO
 
 @onready var visual: ColorRect = $Visual
 @onready var hp_bar: ProgressBar = $HPBar
@@ -66,33 +67,54 @@ func _physics_process(delta: float) -> void:
 					get_parent().spawn_enemy_bolt(global_position, dir.rotated(a))
 			else:
 				get_parent().spawn_enemy_bolt(global_position, dir)
+	velocity += _knock
+	_knock = _knock.move_toward(Vector2.ZERO, 1400.0 * delta)
 	move_and_slide()
 
 
-func take_damage(result: Dictionary) -> void:
+## src: world position of the hit source (knockback pushes away from it).
+func take_damage(result: Dictionary, src: Vector2 = Vector2.INF) -> void:
 	if dead:
 		return
 	hp -= result.final_damage
 	hp_bar.value = maxi(hp, 0)
+	var big: bool = result.was_boosted or result.was_vuln
 	var col := Color.WHITE
-	if result.was_boosted or result.was_vuln:
+	if big:
 		col = Color(1.0, 0.85, 0.2)
 	elif result.was_resisted:
 		col = Color(0.6, 0.6, 0.6)
-	_spawn_number(str(result.final_damage), col)
+	_spawn_number(str(result.final_damage), col, big)
+	_flash()
+	if src.is_finite():
+		var away := global_position - src
+		if away.length_squared() > 0.001:
+			_knock = away.normalized() * (260.0 if big else 180.0)
 	if hp <= 0:
 		dead = true
 		died.emit()
 		queue_free()
 
 
-func _spawn_number(text: String, col: Color) -> void:
+func _flash() -> void:
+	visual.modulate = Color(4, 4, 4, 1)
+	var tw := create_tween()
+	tw.tween_property(visual, "modulate", Color.WHITE, 0.08)
+
+
+func _spawn_number(text: String, col: Color, big: bool) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.modulate = col
 	lbl.position = global_position + Vector2(-8, -44)
 	get_parent().add_child(lbl)
+	lbl.reset_size()
+	lbl.pivot_offset = lbl.size * 0.5
+	var peak := 1.6 if big else 1.25
+	lbl.scale = Vector2(0.4, 0.4)
 	var tw := lbl.create_tween()
+	tw.tween_property(lbl, "scale", Vector2(peak, peak), 0.08).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(lbl, "scale", Vector2.ONE, 0.1)
 	tw.tween_property(lbl, "position:y", lbl.position.y - 30.0, 0.6)
-	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.6)
+	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.6).set_delay(0.18)
 	tw.tween_callback(lbl.queue_free)

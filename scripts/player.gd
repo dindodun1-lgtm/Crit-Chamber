@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal died
+signal hurt
 
 const SPEED := 260.0
 const IFRAME_TIME := 0.8
@@ -58,6 +59,7 @@ func take_hit(amount: int) -> void:
 		return
 	hp -= amount
 	_iframes = IFRAME_TIME
+	hurt.emit()
 	if hp <= 0:
 		hp = 0
 		_dead = true
