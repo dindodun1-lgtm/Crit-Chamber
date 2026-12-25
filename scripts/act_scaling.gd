@@ -7,8 +7,7 @@ const ENEMY_HP := 1.45 # compounding, per act
 const BOSS_HP := 1.6
 const GOLD := 0.25 # extra share of the Act 1 amount, per act
 const GROWTH := 1.5 # enemies, per fight room within an act
-const MAX_ENEMIES := 12 # per fight room
-const WAVE_LIMIT := 8 # bigger rooms arrive in two waves
+const WAVE_LIMIT := 8 # enemies alive at once; bigger rooms arrive in waves
 
 
 static func enemy_hp(base: int, act: int, boss := false) -> int:
@@ -24,10 +23,13 @@ static func fight_enemies(act: int, fights_done: int) -> int:
 	var count := act + 1
 	for i in fights_done:
 		count = ceili(count * GROWTH)
-	return mini(MAX_ENEMIES, count)
+	return count
 
 
+## Even groups of at most WAVE_LIMIT.
 static func waves(count: int) -> Array[int]:
-	if count <= WAVE_LIMIT:
-		return [count]
-	return [ceili(count / 2.0), floori(count / 2.0)]
+	var groups := ceili(count / float(WAVE_LIMIT))
+	var out: Array[int] = []
+	for i in groups:
+		out.append(count / groups + (1 if i < count % groups else 0))
+	return out

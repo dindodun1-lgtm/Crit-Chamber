@@ -104,4 +104,6 @@ func random_open(avoid: Vector2, min_dist: float, taken: Array = [], spacing := 
 			var p := grid.get_point_position(id)
 			if not grid.is_point_solid(id) and p.distance_to(avoid) >= min_dist and taken.all(func(t: Vector2) -> bool: return p.distance_to(t) >= spacing):
 				options.append(p)
+	if options.is_empty() and not taken.is_empty():
+		return random_open(avoid, min_dist) # crowded: overlapping beats spawning on the player
 	return options.pick_random() if not options.is_empty() else avoid
