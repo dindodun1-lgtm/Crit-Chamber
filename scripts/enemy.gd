@@ -12,14 +12,14 @@ enum EnemyType { CHASER, SHOOTER }
 @export var is_boss := false
 @export var is_elite := false
 
-const CONTACT_RANGE := 26.0
+const CONTACT_RANGE := 40.0 # two 28px bodies touch 28 apart face on, 39.6 corner to corner
 const CONTACT_COOLDOWN := 1.0
 const SHOOT_INTERVAL := 2.0
 const SHOOT_MIN := 200.0
 const SHOOT_MAX := 320.0
 const BOSS_BODY := Vector2(60, 72)
 const ELITE_BODY := Vector2(36, 36) # no wider than room_nav.gd's path margin
-const ELITE_CONTACT := 40.0
+const ELITE_CONTACT := 46.0 # as CONTACT_RANGE, for a 36px body
 const FLASH_SHADER := "shader_type canvas_item;
 uniform float flash = 0.0;
 void fragment() { COLOR.rgb = mix(COLOR.rgb, vec3(1.0), flash); }"
