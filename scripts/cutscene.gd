@@ -91,7 +91,7 @@ func skip() -> void:
 
 ## Mood beat before the choices appear. kind: 0 chest, 1 altar, 2 gambler.
 func intro(kind: int) -> void:
-	_begin()
+	_begin(false)
 	_tw.tween_interval(0.25) # the camera settles
 	match kind:
 		0:
@@ -238,7 +238,7 @@ func gamble(won: bool, pay: Callable) -> void:
 
 ## The dwarf hops to attention and his wares jump along the counter.
 func shop_intro() -> void:
-	_begin()
+	_begin(false)
 	_tw.tween_interval(0.2)
 	_hop(_set.prop("dwarf_m"), 15.0, 0.12)
 	_tw.tween_callback(Sfx.play.bind("reload"))
@@ -336,7 +336,7 @@ func _pay_dealer(pay: Callable) -> void:
 
 ## The fire leaps up to greet you and you crouch beside it.
 func camp_intro() -> void:
-	_begin()
+	_begin(false)
 	_tw.tween_interval(0.2)
 	_tw.tween_callback(_main.player.settle.bind(0.55))
 	_tw.tween_callback(_burst.bind(_fire(), EMBERS, 22, 70.0, 210.0))
@@ -425,7 +425,7 @@ func _walk(t: float, points: PackedVector2Array, length: float) -> void:
 			_main.player.global_position = points[i - 1].lerp(points[i], clampf(left / maxf(step, 0.01), 0.0, 1.0))
 			break
 		left -= step
-	_main.hold_close_up()
+	_main.frame_station(true)
 
 
 func _fire() -> Vector2:
@@ -537,14 +537,15 @@ func _hop(prop: Node2D, height: float, seconds: float) -> void:
 	_tw.tween_property(art, "position:y", y, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
-func _begin() -> void:
+## Intros lead straight into the choice box, so they use its framing and the camera moves once.
+func _begin(centered := true) -> void:
 	for c in get_children():
 		if c is Sprite2D:
 			c.queue_free()
 	_cards.clear()
 	_age = 0.0
 	_stand = _main.player.global_position
-	_main.frame_station(true)
+	_main.frame_station(centered)
 	_tw = create_tween()
 
 

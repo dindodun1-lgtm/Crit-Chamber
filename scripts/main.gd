@@ -78,6 +78,7 @@ const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
 const MENU := "res://scenes/main_menu.tscn"
 const CLOSE_UP := 4.0 / 3.0 # 3x art at exactly 4x, so pixels stay even
+const BOX_SHIFT := 0.26 # share of the view between its centre and the station when the box is up
 const SHAKE_MAX_OFFSET := 14.0
 const CAMERA_PAD := Vector2(200, 120) # how far past the walls the view may go
 
@@ -218,18 +219,12 @@ func _open_station() -> void:
 			_screens.open_rest()
 
 
-## Close-up on the station for a cutscene, else room on the left and box on the right.
-func frame_station(close: bool) -> void:
-	if close:
-		hold_close_up()
-	else:
-		_camera.position = Vector2(290, 0)
-	_zoom_to(CLOSE_UP if close else 1.0)
-
-
-## Keeps a close-up still while a cutscene walks the player (the camera rides on them).
-func hold_close_up() -> void:
-	_camera.position = _set.station_pos() + Vector2(0, -40) - player.global_position
+## Zoomed in on the station for the whole visit: centred while a cutscene has the screen,
+## else shifted left so the choice box fits beside it. Only _leave_station zooms back out.
+func frame_station(centered: bool) -> void:
+	var beside_box := Vector2.ZERO if centered else Vector2(get_viewport_rect().size.x * BOX_SHIFT / CLOSE_UP, 0)
+	_camera.position = _set.station_pos() + Vector2(0, -40) + beside_box - player.global_position
+	_zoom_to(CLOSE_UP)
 
 
 func _zoom_to(zoom: float) -> void:
