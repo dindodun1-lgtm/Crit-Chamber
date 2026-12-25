@@ -27,6 +27,7 @@ static func draftable_weapons() -> Array[WeaponCard]:
 	var D := WeaponCard.DamageType
 	var S := WeaponCard.AttackStyle
 	var out: Array[WeaponCard] = []
+	out.append(_weapon("Club", D.BLUDGEONING, S.MELEE_SLASH, 8, 5, 0.9, "baton_with_spikes"))
 	out.append(_weapon("Fireball Wand", D.FIRE, S.SPREAD, 7, 5, 1.0, "red_magic_staff"))
 	out.append(_weapon("Frost Dagger", D.COLD, S.MELEE_SLASH, 6, 7, 1.5, "knife"))
 	out.append(_weapon("Lightning Bolt", D.LIGHTNING, S.PROJECTILE, 9, 4, 1.0, "spear"))

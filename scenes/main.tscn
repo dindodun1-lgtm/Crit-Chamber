@@ -20,41 +20,6 @@ script = ExtResource("3_deck")
 [node name="HUD" type="CanvasLayer" parent="." unique_id=425836393]
 script = ExtResource("4_hud")
 
-[node name="Slots" type="HBoxContainer" parent="HUD" unique_id=1543023466]
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -130.0
-offset_right = -20.0
-offset_bottom = -20.0
-theme_override_constants/separation = 16
-
-[node name="Slot0" type="PanelContainer" parent="HUD/Slots" unique_id=418084836]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Label" type="Label" parent="HUD/Slots/Slot0" unique_id=1135850421]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Slot1" type="PanelContainer" parent="HUD/Slots" unique_id=785901329]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Label" type="Label" parent="HUD/Slots/Slot1" unique_id=1543934318]
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Slot2" type="PanelContainer" parent="HUD/Slots" unique_id=1192785042]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Label" type="Label" parent="HUD/Slots/Slot2" unique_id=1548177204]
-layout_mode = 2
-horizontal_alignment = 1
-
 [node name="Info" type="Label" parent="HUD" unique_id=158117639]
 offset_left = 20.0
 offset_top = 20.0

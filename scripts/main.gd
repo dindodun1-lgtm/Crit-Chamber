@@ -221,15 +221,17 @@ func _process(delta: float) -> void:
 	if _set != null:
 		_set.show_prompt(_station_ready(), player.global_position)
 	_cooldown = maxf(_cooldown - delta, 0.0)
-	if player.hp <= 0 or not _in_combat:
+	if player.hp <= 0 or _map_screen.visible or _screens.visible or _reward.visible:
 		return
-
+	# weapons can be swapped while walking a shop or campsite too
+	if Input.is_action_just_pressed("swap_weapon"):
+		deck.swap()
 	if Input.is_action_just_pressed("slot_1"):
 		deck.set_active(0)
 	if Input.is_action_just_pressed("slot_2"):
 		deck.set_active(1)
-	if Input.is_action_just_pressed("slot_3"):
-		deck.set_active(2)
+	if not _in_combat:
+		return
 	if Input.is_action_just_pressed("discard_card"):
 		deck.start_reload(deck.active_slot)
 	if Input.is_action_pressed("attack") and _cooldown <= 0.0:

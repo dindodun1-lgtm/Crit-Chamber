@@ -46,7 +46,7 @@ func _result(text: String) -> void:
 
 func _pick_slot(title: String, allowed: Callable, chosen: Callable, back: Callable) -> void:
 	var options: Array = []
-	for i in 3:
+	for i in _main.deck.hand.size():
 		options.append({"text": "Slot %d: %s" % [i + 1, _main.deck.hand[i].card_name], "disabled": not allowed.call(i), "action": chosen.bind(i)})
 	options.append({"text": "Cancel", "action": back})
 	_show(title, options)

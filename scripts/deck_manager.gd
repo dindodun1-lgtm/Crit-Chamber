@@ -2,12 +2,12 @@ extends Node
 
 signal changed
 
-const SLOTS := 3
+const SLOTS := 2
 const RELOAD_TIME := 0.7
 
 var hand: Array[WeaponCard] = []
-var charges: Array[int] = [0, 0, 0]
-var reload_left: Array[float] = [0.0, 0.0, 0.0]
+var charges: Array[int] = [0, 0]
+var reload_left: Array[float] = [0.0, 0.0]
 var active_slot := 0
 
 
@@ -17,7 +17,6 @@ func _ready() -> void:
 	var start: Array[WeaponCard] = [
 		_make("Crossbow", D.PIERCING, S.PROJECTILE, 6, 6, 1.0, "bow"),
 		_make("Handaxe", D.SLASHING, S.MELEE_SLASH, 7, 6, 1.2, "throwing_axe"),
-		_make("Club", D.BLUDGEONING, S.MELEE_SLASH, 8, 5, 0.9, "baton_with_spikes"),
 	]
 	hand = start
 	for i in SLOTS:
@@ -32,6 +31,10 @@ func _process(delta: float) -> void:
 			if reload_left[i] == 0.0:
 				charges[i] = hand[i].max_charges
 				changed.emit()
+
+
+func swap() -> void:
+	set_active((active_slot + 1) % SLOTS)
 
 
 func set_active(slot: int) -> void:
