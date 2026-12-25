@@ -15,9 +15,9 @@ func _ready() -> void:
 	var D := WeaponCard.DamageType
 	var S := WeaponCard.AttackStyle
 	var start: Array[WeaponCard] = [
-		_make("Crossbow", D.PIERCING, S.PROJECTILE, 6, 6, 1.0),
-		_make("Handaxe", D.SLASHING, S.MELEE_SLASH, 7, 6, 1.2),
-		_make("Club", D.BLUDGEONING, S.MELEE_SLASH, 8, 5, 0.9),
+		_make("Crossbow", D.PIERCING, S.PROJECTILE, 6, 6, 1.0, "bow"),
+		_make("Handaxe", D.SLASHING, S.MELEE_SLASH, 7, 6, 1.2, "throwing_axe"),
+		_make("Club", D.BLUDGEONING, S.MELEE_SLASH, 8, 5, 0.9, "baton_with_spikes"),
 	]
 	hand = start
 	for i in SLOTS:
@@ -77,7 +77,7 @@ func equip(slot: int, card: WeaponCard) -> bool:
 	return true
 
 
-func _make(card_name: String, dtype: WeaponCard.DamageType, style: WeaponCard.AttackStyle, dmg: int, charge_count: int, rate: float) -> WeaponCard:
+func _make(card_name: String, dtype: WeaponCard.DamageType, style: WeaponCard.AttackStyle, dmg: int, charge_count: int, rate: float, sprite_name: String) -> WeaponCard:
 	var c := WeaponCard.new()
 	c.card_name = card_name
 	c.damage_type = dtype
@@ -85,4 +85,5 @@ func _make(card_name: String, dtype: WeaponCard.DamageType, style: WeaponCard.At
 	c.base_damage = dmg
 	c.max_charges = charge_count
 	c.fire_rate = rate
+	c.sprite_name = sprite_name
 	return c

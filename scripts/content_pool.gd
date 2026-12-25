@@ -2,7 +2,7 @@ class_name ContentPool
 extends RefCounted
 
 
-static func _weapon(card_name: String, dtype: WeaponCard.DamageType, style: WeaponCard.AttackStyle, dmg: int, charges: int, rate: float) -> WeaponCard:
+static func _weapon(card_name: String, dtype: WeaponCard.DamageType, style: WeaponCard.AttackStyle, dmg: int, charges: int, rate: float, sprite_name: String) -> WeaponCard:
 	var c := WeaponCard.new()
 	c.card_name = card_name
 	c.damage_type = dtype
@@ -10,6 +10,7 @@ static func _weapon(card_name: String, dtype: WeaponCard.DamageType, style: Weap
 	c.base_damage = dmg
 	c.max_charges = charges
 	c.fire_rate = rate
+	c.sprite_name = sprite_name
 	return c
 
 
@@ -26,16 +27,16 @@ static func draftable_weapons() -> Array[WeaponCard]:
 	var D := WeaponCard.DamageType
 	var S := WeaponCard.AttackStyle
 	var out: Array[WeaponCard] = []
-	out.append(_weapon("Fireball Wand", D.FIRE, S.SPREAD, 7, 5, 1.0))
-	out.append(_weapon("Frost Dagger", D.COLD, S.MELEE_SLASH, 6, 7, 1.5))
-	out.append(_weapon("Lightning Bolt", D.LIGHTNING, S.PROJECTILE, 9, 4, 1.0))
-	out.append(_weapon("Acid Flask", D.ACID, S.SPREAD, 5, 6, 1.0))
-	out.append(_weapon("Radiant Mace", D.RADIANT, S.MELEE_SLASH, 8, 5, 1.2))
-	out.append(_weapon("Necrotic Scythe", D.NECROTIC, S.MELEE_SLASH, 10, 3, 1.0))
-	out.append(_weapon("Thunder Maul", D.THUNDER, S.MELEE_SLASH, 11, 3, 0.7))
-	out.append(_weapon("Venom Needle", D.POISON, S.PROJECTILE, 5, 8, 1.8))
-	out.append(_weapon("Mind Blade", D.PSYCHIC, S.MELEE_SLASH, 7, 6, 1.3))
-	out.append(_weapon("Force Orb", D.FORCE, S.SPREAD, 6, 5, 1.0))
+	out.append(_weapon("Fireball Wand", D.FIRE, S.SPREAD, 7, 5, 1.0, "red_magic_staff"))
+	out.append(_weapon("Frost Dagger", D.COLD, S.MELEE_SLASH, 6, 7, 1.5, "knife"))
+	out.append(_weapon("Lightning Bolt", D.LIGHTNING, S.PROJECTILE, 9, 4, 1.0, "spear"))
+	out.append(_weapon("Acid Flask", D.ACID, S.SPREAD, 5, 6, 1.0, "green_magic_staff"))
+	out.append(_weapon("Radiant Mace", D.RADIANT, S.MELEE_SLASH, 8, 5, 1.2, "mace"))
+	out.append(_weapon("Necrotic Scythe", D.NECROTIC, S.MELEE_SLASH, 10, 3, 1.0, "double_axe"))
+	out.append(_weapon("Thunder Maul", D.THUNDER, S.MELEE_SLASH, 11, 3, 0.7, "big_hammer"))
+	out.append(_weapon("Venom Needle", D.POISON, S.PROJECTILE, 5, 8, 1.8, "arrow"))
+	out.append(_weapon("Mind Blade", D.PSYCHIC, S.MELEE_SLASH, 7, 6, 1.3, "katana"))
+	out.append(_weapon("Force Orb", D.FORCE, S.SPREAD, 6, 5, 1.0, "golden_sword"))
 	return out
 
 

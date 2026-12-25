@@ -50,6 +50,8 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_camera = player.get_node("Camera2D")
 	player.hurt.connect(add_trauma.bind(0.55))
+	deck.changed.connect(_show_active_weapon)
+	_show_active_weapon()
 	_build_arena()
 	var lucky := Charm.new()
 	lucky.charm_name = "Lucky Coin"
@@ -160,6 +162,10 @@ func _process(delta: float) -> void:
 
 	_update_attacks(delta)
 	_update_enemy_bolts(delta)
+
+
+func _show_active_weapon() -> void:
+	player.set_weapon(deck.hand[deck.active_slot])
 
 
 func spawn_enemy_bolt(pos: Vector2, dir: Vector2) -> void:

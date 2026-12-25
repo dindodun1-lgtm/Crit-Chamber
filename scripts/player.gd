@@ -21,6 +21,7 @@ var _cooldown := 0.0
 var _dash_dir := Vector2.ZERO
 var _sprite: AnimatedSprite2D
 var _aim: Node2D
+var _weapon: Sprite2D
 
 
 func _ready() -> void:
@@ -30,13 +31,19 @@ func _ready() -> void:
 	_sprite.offset.y = -4 # feet sit near the bottom of the body
 	add_child(_sprite)
 	_aim = Node2D.new()
-	var sword := Sprite2D.new()
-	sword.texture = load(Sprites.DIR + "weapon_knight_sword.png")
-	sword.scale = Vector2(Sprites.SCALE, Sprites.SCALE)
-	sword.rotation = PI / 2.0 # art points up; pivot points along +X
-	sword.position.x = 34.0
-	_aim.add_child(sword)
+	_weapon = Sprite2D.new()
+	_weapon.scale = Vector2(Sprites.SCALE, Sprites.SCALE)
+	_aim.add_child(_weapon)
 	add_child(_aim)
+
+
+## Shows the card's art on the aim pivot, grip held at the same spot for every length.
+func set_weapon(card: WeaponCard) -> void:
+	_weapon.texture = load(Sprites.DIR + "weapon_" + card.sprite_name + ".png")
+	var bow := card.sprite_name == "bow"
+	_weapon.rotation = 0.0 if bow else PI / 2.0 # art points up (the bow already faces +X)
+	var length := _weapon.texture.get_height() * Sprites.SCALE
+	_weapon.position.x = 34.0 if bow else maxf(34.0, length * 0.5 - 9.5)
 
 
 func _physics_process(delta: float) -> void:

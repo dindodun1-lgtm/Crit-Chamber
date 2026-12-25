@@ -10,6 +10,7 @@ enum AttackStyle { MELEE_SLASH, PROJECTILE, SPREAD }
 @export var base_damage: int = 1
 @export var max_charges: int = 1
 @export var fire_rate: float = 1.0 # shots per second
+@export var sprite_name: String = "knight_sword" # frames/weapon_<sprite_name>.png
 
 
 ## Single source of truth for damage-type colors (projectiles, swings, HUD).
