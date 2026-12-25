@@ -10,6 +10,7 @@ enum EnemyType { CHASER, SHOOTER }
 @export var resistances: Array[int] = [] # WeaponCard.DamageType values
 @export var vulnerabilities: Array[int] = []
 @export var is_boss := false
+@export var is_elite := false
 
 const CONTACT_RANGE := 26.0
 const CONTACT_COOLDOWN := 1.0
@@ -17,6 +18,8 @@ const SHOOT_INTERVAL := 2.0
 const SHOOT_MIN := 200.0
 const SHOOT_MAX := 320.0
 const BOSS_BODY := Vector2(60, 72)
+const ELITE_BODY := Vector2(36, 36) # no wider than room_nav.gd's path margin
+const ELITE_CONTACT := 40.0
 const FLASH_SHADER := "shader_type canvas_item;
 uniform float flash = 0.0;
 void fragment() { COLOR.rgb = mix(COLOR.rgb, vec3(1.0), flash); }"
@@ -42,9 +45,11 @@ func _ready() -> void:
 	if is_boss:
 		prefix = "big_demon"
 		hit_radius = 42.0
-		var shape := RectangleShape2D.new() # new resource: the scene's one is shared
-		shape.size = BOSS_BODY
-		$CollisionShape2D.shape = shape
+		_set_body(BOSS_BODY)
+	elif is_elite:
+		prefix = "ogre"
+		hit_radius = 34.0
+		_set_body(ELITE_BODY)
 	visual = Sprites.make(prefix)
 	if _flash_shader == null:
 		_flash_shader = Shader.new()
@@ -60,6 +65,12 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group("player")
 
 
+func _set_body(size: Vector2) -> void:
+	var shape := RectangleShape2D.new() # new resource: the scene's one is shared
+	shape.size = size
+	$CollisionShape2D.shape = shape
+
+
 func _physics_process(delta: float) -> void:
 	if dead or _player == null or not is_instance_valid(_player):
 		velocity = Vector2.ZERO
@@ -70,10 +81,10 @@ func _physics_process(delta: float) -> void:
 	_timer = maxf(_timer - delta, 0.0)
 
 	var nav = get_parent().nav
-	var body_half := BOSS_BODY.x * 0.5 if is_boss else 14.0
+	var body_half := BOSS_BODY.x * 0.5 if is_boss else (ELITE_BODY.x * 0.5 if is_elite else 14.0)
 	if enemy_type == EnemyType.CHASER:
 		velocity = nav.steer(global_position, _player.global_position, body_half) * move_speed
-		if dist <= CONTACT_RANGE and _timer <= 0.0:
+		if dist <= (ELITE_CONTACT if is_elite else CONTACT_RANGE) and _timer <= 0.0:
 			_timer = CONTACT_COOLDOWN
 			_player.take_hit(1)
 	else:

@@ -44,6 +44,7 @@ var _trauma := 0.0
 var _hitstop_id := 0
 var nav := ROOM_NAV.new() # read by enemies
 var _layout: Dictionary = {}
+var _last_mix := ""
 var _last_kind := "" # kept across non-fight rooms
 var _solid_nodes: Array[Node] = []
 var _outer_walls: Array[Rect2] = []
@@ -466,18 +467,39 @@ func _spawn_room() -> void:
 			_spawn_enemy(0, 6, 90.0, [], vuln, false)
 		_spawn_enemy(1, 8, 60.0, res, [], false)
 	else:
-		var n := mini(7, 3 + int((current_room - 1) / 2.0))
-		for i in n:
-			var t: Array[int] = _random_types(2)
-			var r: Array[int] = [t[0]]
-			var v: Array[int] = [t[1]]
-			if i == 0:
-				_spawn_enemy(1, 8, 60.0, r, v, false)
-			else:
-				_spawn_enemy(0, 6, 90.0, r, v, false)
+		var mixes: Array[String] = ["pack", "ranged", "elite", "mixed"]
+		mixes.erase(_last_mix)
+		_last_mix = mixes.pick_random()
+		_spawn_mix(_last_mix)
 
 
-func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array[int], boss: bool) -> void:
+## Fight rooms from column 3 on. Counts grow with the column.
+func _spawn_mix(mix: String) -> void:
+	var step := current_room - 3
+	match mix:
+		"pack":
+			for i in clampi(4 + step + randi() % 2, 4, 7):
+				_spawn_typed(0, 6, 90.0)
+		"ranged":
+			for i in clampi(2 + step, 2, 4):
+				_spawn_typed(1, 8, 60.0)
+		"elite":
+			_spawn_typed(0, 18, 80.0, true)
+		"mixed":
+			_spawn_typed(1, 8, 60.0)
+			for i in mini(6, 2 + int((current_room - 1) / 2.0)):
+				_spawn_typed(0, 6, 90.0)
+
+
+## One random resistance and one random vulnerability.
+func _spawn_typed(type: int, hp: int, speed: float, elite := false) -> void:
+	var t: Array[int] = _random_types(2)
+	var r: Array[int] = [t[0]]
+	var v: Array[int] = [t[1]]
+	_spawn_enemy(type, hp, speed, r, v, false, elite)
+
+
+func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array[int], boss: bool, elite := false) -> void:
 	var e = ENEMY_SCENE.instantiate()
 	e.enemy_type = type
 	e.max_hp = hp
@@ -485,6 +507,7 @@ func _spawn_enemy(type: int, hp: int, speed: float, res: Array[int], vuln: Array
 	e.resistances = res
 	e.vulnerabilities = vuln
 	e.is_boss = boss
+	e.is_elite = elite
 	e.position = nav.random_open(player.global_position, 300.0)
 	add_child(e)
 	e.died.connect(_on_enemy_died)

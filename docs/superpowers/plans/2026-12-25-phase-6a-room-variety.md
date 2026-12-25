@@ -8,5 +8,5 @@
 
 - [x] 1. `room_layouts.gd` (data), `room_nav.gd` (line of sight, paths, spawns), `room_solid.gd` (body and art); main.gd and enemy.gd use them; tests/test_room_layouts.gd.
 - [x] 2. Act theme table: floor and wall art.
-- [ ] 3. Enemy room types.
+- [x] 3. Enemy room types.
 - [ ] 4. Non-fight rooms.
