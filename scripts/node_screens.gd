@@ -7,8 +7,9 @@ signal ambush # cursed chest released an enemy
 const WEAPON_PRICE := 50
 const CHARM_PRICE := 75
 const REST_HEAL := 3
-const UPGRADE_DMG := 2
-const MAX_CHARMS := 5
+const UPGRADE_STEP := 40 # a duplicate costs this much more per DMG level already bought
+const TUNE_PRICE := 60
+const TUNE_STEP := 30 # per SPD level already bought
 
 const ACT_SCALING := preload("res://scripts/act_scaling.gd")
 const UI := preload("res://scripts/ui.gd")
@@ -45,10 +46,10 @@ func _result(text: String) -> void:
 	_show(text, [{"text": "Continue", "action": _close}])
 
 
-func _pick_slot(title: String, allowed: Callable, chosen: Callable, back: Callable) -> void:
+func _pick_slot(title: String, allowed: Callable, chosen: Callable, back: Callable, label := Callable()) -> void:
 	var options: Array = []
 	for i in _main.deck.hand.size():
-		options.append({"text": "Slot %d: %s" % [i + 1, _main.deck.hand[i].card_name], "disabled": not allowed.call(i), "action": chosen.bind(i)})
+		options.append({"text": label.call(i) if label.is_valid() else "Slot %d: %s" % [i + 1, _main.deck.hand[i].title()], "disabled": not allowed.call(i), "action": chosen.bind(i)})
 	options.append({"text": "Cancel", "action": back})
 	_show(title, options)
 
@@ -64,6 +65,7 @@ func open_shop() -> void:
 	var charms := _unowned_charms()
 	if not charms.is_empty():
 		_stock.append({"charm": charms.pick_random()})
+	_stock.append({"tune": true})
 	_show_shop()
 
 
@@ -73,34 +75,73 @@ func _show_shop() -> void:
 		if item.has("weapon"):
 			var w: WeaponCard = item.weapon
 			var type_name: String = WeaponCard.DamageType.keys()[w.damage_type].capitalize()
-			var text := "%d gold - %s (%s, %d dmg, %d charges)" % [WEAPON_PRICE, w.card_name, type_name, w.base_damage, w.max_charges]
+			var price := WEAPON_PRICE
+			var maxed := false
+			var text := "%d gold - %s (%s, %d dmg, %d charges)" % [price, w.card_name, type_name, w.base_damage, w.max_charges]
 			var owned: int = _main.deck.slot_of(w)
 			if owned >= 0:
-				text = "%d gold - %s (UPGRADE +%d dmg)" % [WEAPON_PRICE, _main.deck.hand[owned].card_name, UPGRADE_DMG]
+				var mine: WeaponCard = _main.deck.hand[owned]
+				price = _duplicate_price(mine)
+				maxed = not mine.can_damage()
+				text = "%s - DMG already maxed" % mine.title() if maxed else "%d gold - %s (UPGRADE to DMG +%d)" % [price, mine.title(), mine.dmg_level + 1]
 			options.append({
 				"text": text,
-				"disabled": _main.gold < WEAPON_PRICE,
+				"disabled": maxed or _main.gold < price,
 				"action": _buy_weapon.bind(item),
 			})
-		else:
+		elif item.has("charm"):
 			var ch: Charm = item.charm
-			var full: bool = _main.player.charms.size() >= MAX_CHARMS
+			var count: int = _main.player.charms.size()
+			var full := count >= Charm.MAX
 			options.append({
-				"text": "%d gold - %s (%s)%s" % [CHARM_PRICE, ch.charm_name, ch.description, " - charms full" if full else ""],
+				"text": "Charms full (%d/%d) - can't buy %s" % [count, Charm.MAX, ch.charm_name] if full else "%d gold - %s (%s)  [Charms %d/%d]" % [CHARM_PRICE, ch.charm_name, ch.description, count, Charm.MAX],
 				"disabled": full or _main.gold < CHARM_PRICE,
 				"action": _buy_charm.bind(item),
 			})
+		else:
+			var cheapest := -1
+			for card: WeaponCard in _main.deck.hand:
+				if card.can_speed() and (cheapest < 0 or _tune_price(card) < cheapest):
+					cheapest = _tune_price(card)
+			options.append({
+				"text": "Speed tune-up - both weapons maxed" if cheapest < 0 else "Speed tune-up (+1 SPD, faster fire and reload) - from %d gold" % cheapest,
+				"disabled": cheapest < 0 or _main.gold < cheapest,
+				"action": _choose_tune.bind(item),
+			})
 	options.append({"text": "Leave", "action": _close})
 	_show("Shop - you have %d gold" % _main.gold, options)
+
+
+func _duplicate_price(card: WeaponCard) -> int:
+	return WEAPON_PRICE + UPGRADE_STEP * card.dmg_level
+
+
+func _tune_price(card: WeaponCard) -> int:
+	return TUNE_PRICE + TUNE_STEP * card.spd_level
+
+
+func _choose_tune(item: Dictionary) -> void:
+	var hand: Array = _main.deck.hand
+	_pick_slot("Speed up which weapon?",
+		func(i: int) -> bool: return hand[i].can_speed() and _main.gold >= _tune_price(hand[i]),
+		func(i: int) -> void:
+			_main.gold -= _tune_price(hand[i])
+			_stock.erase(item)
+			_main.deck.upgrade(i, true)
+			_show_shop(),
+		_show_shop,
+		func(i: int) -> String:
+			var price := "%d gold" % _tune_price(hand[i]) if hand[i].can_speed() else "SPD maxed"
+			return "Slot %d: %s - %s" % [i + 1, hand[i].title(), price])
 
 
 func _buy_weapon(item: Dictionary) -> void:
 	var w: WeaponCard = item.weapon
 	var owned: int = _main.deck.slot_of(w)
 	if owned >= 0:
-		_main.gold -= WEAPON_PRICE
+		_main.gold -= _duplicate_price(_main.deck.hand[owned])
 		_stock.erase(item)
-		_main.deck.upgrade(owned, UPGRADE_DMG)
+		_main.deck.upgrade(owned)
 		_show_shop()
 		return
 	_pick_slot("Replace which slot?",
@@ -143,9 +184,12 @@ func open_event(kind: int) -> void:
 			])
 		1:
 			var player: Node = _main.player
+			var offer := "Offer 3 HP for a random Charm"
+			if player.charms.size() >= Charm.MAX:
+				offer = "Charms full (%d/%d) - the altar can give you nothing" % [player.charms.size(), Charm.MAX]
 			_show("A blood altar hungers.", [
-				{"text": "Offer 3 HP for a random Charm",
-					"disabled": player.hp <= 3 or player.charms.size() >= MAX_CHARMS or _unowned_charms().is_empty(),
+				{"text": offer,
+					"disabled": player.hp <= 3 or player.charms.size() >= Charm.MAX or _unowned_charms().is_empty(),
 					"action": _offer_blood},
 				leave,
 			])
@@ -185,9 +229,13 @@ func _gamble() -> void:
 # --- Rest
 
 func open_rest() -> void:
+	var hand: Array = _main.deck.hand
 	_show("A quiet campfire.", [
 		{"text": "Rest (heal %d HP)" % REST_HEAL, "action": _rest},
-		{"text": "Upgrade a weapon (+%d damage)" % UPGRADE_DMG, "action": _choose_upgrade},
+		{"text": "Sharpen a weapon (+%d damage)" % WeaponCard.DMG_PER_LEVEL, "action": _choose_upgrade.bind(false),
+			"disabled": not hand.any(func(c: WeaponCard) -> bool: return c.can_damage())},
+		{"text": "Tune a weapon (+1 attack speed)", "action": _choose_upgrade.bind(true),
+			"disabled": not hand.any(func(c: WeaponCard) -> bool: return c.can_speed())},
 	])
 
 
@@ -197,13 +245,12 @@ func _rest() -> void:
 	_close()
 
 
-func _choose_upgrade() -> void:
-	_pick_slot("Upgrade which weapon?", func(_i: int) -> bool: return true, _upgrade, open_rest)
+func _choose_upgrade(speed: bool) -> void:
+	_pick_slot("Tune which weapon?" if speed else "Sharpen which weapon?",
+		func(i: int) -> bool: return _main.deck.hand[i].can_speed() if speed else _main.deck.hand[i].can_damage(),
+		_upgrade.bind(speed), open_rest)
 
 
-func _upgrade(slot: int) -> void:
-	var card: WeaponCard = _main.deck.hand[slot]
-	card.base_damage += UPGRADE_DMG
-	card.card_name += "+"
-	_main.deck.changed.emit()
+func _upgrade(slot: int, speed: bool) -> void:
+	_main.deck.upgrade(slot, speed)
 	_close()

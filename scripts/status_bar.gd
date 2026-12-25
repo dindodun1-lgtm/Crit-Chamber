@@ -10,6 +10,7 @@ var _gold: Label
 var _hp: ProgressBar
 var _hp_text: Label
 var _chips: HFlowContainer
+var _hint: Label
 var _shown: Array = []
 
 
@@ -53,11 +54,9 @@ func setup(main: Node) -> void:
 	_chips = HFlowContainer.new()
 	_chips.custom_minimum_size.x = WIDTH
 	col.add_child(_chips)
-	var hint := Label.new()
-	hint.text = "[Tab] Charms"
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", UI.DIM)
-	col.add_child(hint)
+	_hint = Label.new()
+	_hint.add_theme_font_size_override("font_size", 13)
+	col.add_child(_hint)
 	refresh()
 
 
@@ -68,6 +67,10 @@ func refresh() -> void:
 	_hp.max_value = player.max_hp
 	_hp.value = player.hp
 	_hp_text.text = "HP %d / %d" % [player.hp, player.max_hp]
+	var held: int = player.charms.size()
+	var full := held >= Charm.MAX
+	_hint.text = "Charms %d/%d%s  ·  [Tab] details" % [held, Charm.MAX, " (FULL)" if full else ""]
+	_hint.add_theme_color_override("font_color", UI.GOLD if full else UI.DIM)
 	var names: Array = player.charms.map(func(c: Charm) -> String: return c.charm_name)
 	if names == _shown:
 		return

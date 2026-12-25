@@ -4,6 +4,7 @@ const BOLT_SPEED := 900.0
 const BOLT_LIFE := 0.6
 const MELEE_LIFE := 0.12
 const MELEE_REACH := 60.0
+const FAST_RATE := 3.0 # shots per second
 const ENEMY_BOLT_LIFE := 3.0
 const ENEMY_BOLT_REACH := 20.0 # bolt centre to player centre
 
@@ -321,15 +322,16 @@ func _try_fire() -> void:
 	var card: WeaponCard = deck.fire()
 	if card == null:
 		return
-	_cooldown = 1.0 / maxf(card.fire_rate, 0.01)
+	_cooldown = card.shot_interval()
 	Sfx.play("shot")
-	add_trauma(0.12)
+	add_trauma(0.12 * minf(1.0, 2.0 / card.fire_rate)) # fast weapons must not shake forever
 
 	var shot := {
 		"base": card.base_damage,
 		"dtype": card.damage_type,
 		"color": WeaponCard.color_for(card.damage_type),
 		"is_last": is_last,
+		"fast": card.fire_rate >= FAST_RATE, # no hitstop on plain hits
 		"swapped": last_fired_type != -1 and last_fired_type != card.damage_type,
 	}
 	last_fired_type = card.damage_type
@@ -394,7 +396,7 @@ func _apply_hit(enemy: Node, shot: Dictionary, src: Vector2) -> void:
 		_hitstop(0.04)
 	else:
 		add_trauma(0.1)
-		if big:
+		if big and not shot.get("fast", false):
 			_hitstop(0.035)
 
 
@@ -680,7 +682,8 @@ func _open_reward(heading: String) -> void:
 	_reward_open = true
 
 	var weapons: Array[WeaponCard] = ContentPool.draftable_weapons()
-	var w: WeaponCard = weapons.pick_random()
+	# never offer a weapon you carry: taking it would replace it and wipe its upgrades
+	var w: WeaponCard = weapons.filter(func(c: WeaponCard) -> bool: return deck.slot_of(c) < 0).pick_random()
 	var owned: Array = []
 	for c in player.charms:
 		owned.append(c.charm_name)
@@ -691,13 +694,14 @@ func _open_reward(heading: String) -> void:
 
 	_reward_options = [{"kind": "weapon", "item": w}]
 	var texts: Array[String] = ["+ Weapon: %s (%s, %d dmg, %d charges)" % [w.card_name, WeaponCard.DamageType.keys()[w.damage_type].capitalize(), w.base_damage, w.max_charges]]
-	if player.charms.size() < 5 and not avail.is_empty():
+	var held: int = player.charms.size()
+	if held < Charm.MAX and not avail.is_empty():
 		var ch: Charm = avail.pick_random()
 		_reward_options.append({"kind": "charm", "item": ch})
-		texts.append("+ Charm: %s (%s)" % [ch.charm_name, ch.description])
+		texts.append("+ Charm: %s (%s)  [Charms %d/%d]" % [ch.charm_name, ch.description, held, Charm.MAX])
 	else:
 		_reward_options.append({"kind": "max_hp"})
-		texts.append("+3 Max HP and heal 3")
+		texts.append("Charms full (%d/%d): no new Charm - take +3 Max HP and heal 3 instead" % [held, Charm.MAX] if held >= Charm.MAX else "+3 Max HP and heal 3")
 	_reward_options.append({"kind": "heal"})
 	texts.append("Heal +2 HP")
 	_reward.open(heading, texts)

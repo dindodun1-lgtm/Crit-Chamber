@@ -8,6 +8,7 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - 8-way movement, mouse aim, and a dash with invincibility frames.
 - **Two weapon slots.** The two equipped weapons must have different damage types. You start with a Crossbow (piercing) and a Handaxe (slashing); 13 weapons cover all 13 types.
 - Gungeon-style manual reload.
+- **Weapon upgrades** have two tracks. Damage: +1 per level, up to +3. Speed: 19% faster fire per level (compounding, up to +10), with one more charge and a quicker reload.
 - **Charms** (up to 5) apply left to right, then Resistance (×0.5) or Vulnerability (×2).
 - Walls, pillars and crates block movement, shots and melee for both sides. Enemies path around them.
 
@@ -16,19 +17,20 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 - Beating a boss lets you descend: you keep your weapons, Charms and gold, and heal 2 HP. Each act has a new map and theme (stone, mossy, cracked or blood).
 - Clearing Act 3 is a victory, and you can keep descending endlessly.
 - Enemy HP (×1.45), boss HP (×1.6) and fight and chest gold (+25% of the Act 1 amount) scale per act.
+- Enemies also get more aggressive: speed, bolt speed and attack rate rise to 115% in Act 2 and 130% in Act 3, and shooters start leading their aim.
 
 ### Fight rooms
 - 10 layouts: open halls, pillars, central obstacles, split rooms and cramped rooms.
 - Room types include chaser packs, ranged rooms, mixed rooms and an elite ogre with its goblins.
 - An act's first fight has *act + 1* enemies; each later fight has 1.5× the one before (rounded up), with no cap.
 - Fights with more than 8 enemies arrive in waves, one every 15 seconds, with a countdown at the top of the screen. The room is cleared when the last wave is dead.
-- Rewards: a new weapon, a Charm (or +3 max HP once your Charms are full), or healing.
+- Rewards: a weapon you don't already carry, a Charm (or +3 max HP once your 5 Charm slots are full), or healing.
 
 ### Other rooms
 Walk up and press **E**.
-- **Shop:** weapons (50 gold) and Charms (75). Buying a weapon you already carry upgrades it by +2 damage and refills it.
+- **Shop:** weapons (50 gold), Charms (75) and one speed tune-up (60, +30 per speed level already on that weapon). Buying a weapon you already carry gives it +1 damage level and costs 50, 90, then 130.
 - **Events:** a Cursed Chest (gold or an ambush), a Blood Altar (3 HP for a Charm) or a Gambler (bet 20 gold to win 50).
-- **Campsite:** heal 3 HP, or upgrade one weapon's damage by 2.
+- **Campsite:** heal 3 HP, or give one weapon a damage or speed level.
 
 ## Controls
 | Input | Action |

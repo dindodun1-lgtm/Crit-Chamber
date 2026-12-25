@@ -1,3 +1,4 @@
+@tool
 class_name WeaponCard
 extends Resource
 
@@ -11,6 +12,61 @@ enum AttackStyle { MELEE_SLASH, PROJECTILE, SPREAD }
 @export var max_charges: int = 1
 @export var fire_rate: float = 1.0 # shots per second
 @export var sprite_name: String = "knight_sword" # frames/weapon_<sprite_name>.png
+
+const DMG_PER_LEVEL := 1
+const MAX_DMG_LEVEL := 3
+const SPD_STEP := 1.19 # fire rate multiplier per speed level, compounding
+const MAX_SPD_LEVEL := 10
+const CHARGES_PER_SPD_LEVEL := 1
+const MIN_COOLDOWN := 0.1 # seconds between shots, at the fastest
+const RELOAD_TIME := 0.7
+const RELOAD_STEP := 0.92 # reload time multiplier per speed level
+const MIN_RELOAD := 0.3
+
+var dmg_level := 0
+var spd_level := 0
+
+
+func can_damage() -> bool:
+	return dmg_level < MAX_DMG_LEVEL
+
+
+func can_speed() -> bool:
+	return spd_level < MAX_SPD_LEVEL
+
+
+func upgrade_damage() -> void:
+	dmg_level += 1
+	base_damage += DMG_PER_LEVEL
+
+
+func upgrade_speed() -> void:
+	spd_level += 1
+	fire_rate *= SPD_STEP
+	max_charges += CHARGES_PER_SPD_LEVEL
+
+
+func shot_interval() -> float:
+	return maxf(1.0 / maxf(fire_rate, 0.01), MIN_COOLDOWN)
+
+
+func reload_time() -> float:
+	return maxf(RELOAD_TIME * pow(RELOAD_STEP, spd_level), MIN_RELOAD)
+
+
+## "DMG +1 / SPD +2", or "" for a weapon that was never upgraded.
+func level_text() -> String:
+	var parts: PackedStringArray = []
+	if dmg_level > 0:
+		parts.append("DMG +%d" % dmg_level)
+	if spd_level > 0:
+		parts.append("SPD +%d" % spd_level)
+	return " / ".join(parts)
+
+
+## Name followed by its upgrade levels, for buttons and lists.
+func title() -> String:
+	return card_name if level_text() == "" else "%s [%s]" % [card_name, level_text()]
 
 
 ## Single source of truth for damage-type colors (projectiles, swings, HUD).

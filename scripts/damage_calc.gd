@@ -6,7 +6,7 @@ extends RefCounted
 static func calculate(base_damage: int, damage_type: int, charms: Array, ctx: Dictionary) -> Dictionary:
 	var dmg := float(base_damage)
 	var boosted := false
-	for i in mini(charms.size(), 5):
+	for i in mini(charms.size(), Charm.MAX):
 		var c: Charm = charms[i]
 		match c.effect_type:
 			Charm.EffectType.FLAT_DMG:

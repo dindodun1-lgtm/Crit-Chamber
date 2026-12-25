@@ -46,11 +46,15 @@ func setup(deck: Node) -> void:
 		title.clip_text = true
 		top.add_child(title)
 		top.add_child(badge)
+		var level := Label.new()
+		level.add_theme_font_size_override("font_size", 13)
+		level.add_theme_color_override("font_color", UI.GOLD)
+		col.add_child(level)
 		var state := Label.new()
 		state.add_theme_font_size_override("font_size", 14)
 		col.add_child(state)
 		add_child(panel)
-		_cards.append({"box": sb, "badge": badge, "badge_box": badge_box, "title": title, "state": state})
+		_cards.append({"box": sb, "badge": badge, "badge_box": badge_box, "title": title, "level": level, "state": state})
 	refresh()
 
 
@@ -64,6 +68,8 @@ func refresh() -> void:
 		c.title.modulate.a = 1.0 if active else 0.7
 		c.badge.text = WeaponCard.DamageType.keys()[card.damage_type]
 		c.badge_box.bg_color = col
+		c.level.text = card.level_text()
+		c.level.visible = c.level.text != ""
 		if _deck.reload_left[i] > 0.0:
 			c.state.text = "Reloading..."
 		elif _deck.charges[i] == 0:

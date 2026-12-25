@@ -3,7 +3,6 @@ extends Node
 signal changed
 
 const SLOTS := 2
-const RELOAD_TIME := 0.7
 
 var hand: Array[WeaponCard] = []
 var charges: Array[int] = [0, 0]
@@ -58,23 +57,25 @@ func fire() -> WeaponCard:
 func start_reload(slot: int) -> void:
 	if reload_left[slot] > 0.0 or charges[slot] >= hand[slot].max_charges:
 		return
-	reload_left[slot] = RELOAD_TIME
+	reload_left[slot] = hand[slot].reload_time()
 	Sfx.play("reload")
 	changed.emit()
 
 
-## Slot holding the same weapon as `card` (rest upgrades add "+" to the name), else -1.
+## Slot holding the same weapon as `card`, else -1.
 func slot_of(card: WeaponCard) -> int:
 	for i in SLOTS:
-		if hand[i].card_name.rstrip("+") == card.card_name.rstrip("+"):
+		if hand[i].card_name == card.card_name:
 			return i
 	return -1
 
 
-## Upgrades a slot's card in place and refills it.
-func upgrade(slot: int, bonus: int) -> void:
-	hand[slot].base_damage += bonus
-	hand[slot].card_name += "+"
+## Adds one damage (or speed) level to a slot's card and refills it.
+func upgrade(slot: int, speed := false) -> void:
+	if speed:
+		hand[slot].upgrade_speed()
+	else:
+		hand[slot].upgrade_damage()
 	charges[slot] = hand[slot].max_charges
 	reload_left[slot] = 0.0
 	changed.emit()

@@ -41,7 +41,7 @@ func show_slots(hand: Array, card: WeaponCard) -> void:
 		if hand[i].damage_type == card.damage_type:
 			match_slot = i
 	for i in hand.size():
-		var b := _add("Replace Slot %d: %s" % [i + 1, hand[i].card_name], slot_chosen.emit.bind(i))
+		var b := _add("Replace Slot %d: %s" % [i + 1, hand[i].title()], slot_chosen.emit.bind(i))
 		b.disabled = match_slot != -1 and i != match_slot
 	_add("Cancel", show_choices)
 
