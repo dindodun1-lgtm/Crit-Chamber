@@ -2,6 +2,24 @@
 
 A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter the Gungeon / Hades combat, Balatro-style left-to-right Charm multipliers, Slay the Spire run progression, and all 13 D&D 5e damage types.
 
+## Gameplay
+
+**Main menu**
+
+![Main menu](GIFs/main_menu.gif)
+
+**Combat with the Force Orb**
+
+![Fighting with the Force Orb in a pillared room](GIFs/force_orb_combat.gif)
+
+**Boss fight**
+
+![Choosing the Boss node on the map, then fighting the boss](GIFs/boss_fight.gif)
+
+**Blood Altar**
+
+![Picking an Event on the Act 2 map and visiting the Blood Altar](GIFs/blood_altar.gif)
+
 ## Features
 
 ### Combat
