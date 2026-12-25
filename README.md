@@ -63,7 +63,7 @@ Open the project folder in **Godot 4.8** and press **F5**. The game starts at th
 |---|---|
 | `scenes/` | Main menu, game, player and enemy scenes |
 | `scripts/` | Game code. `main.gd` runs the room flow; `act_scaling.gd` holds enemy counts, wave timing and per-act scaling; `room_layouts.gd` and `room_themes.gd` hold room data; `fx.gd` draws all combat effects; `cutscene.gd` holds the shop, event and campsite cutscenes |
-| `assets/` | 0x72 Dungeon Tileset II, UI theme and placeholder sounds. `assets/fx/` holds our own effect sprites, drawn by `tools/make_fx.py` |
+| `assets/` | 0x72 Dungeon Tileset II, UI theme and placeholder sounds. `assets/fx/` and `assets/props/` hold our own effect and workshop sprites, drawn by `tools/make_fx.py` |
 | `tests/` | Unit tests, run with the test runner of the Godot AI plugin in `addons/` |
 | `docs/superpowers/` | Design specs and plans for each phase |
 

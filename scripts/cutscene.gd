@@ -15,6 +15,7 @@ const GOLD: Array[Color] = [Color("facb3e"), Color("ee8e2e"), Color("fdf7ed")]
 const BLOOD: Array[Color] = [Color("da4e38"), Color("9f294e"), Color("ff6a4a")]
 const DARK: Array[Color] = [Color("9f29c8"), Color("5f2d56"), Color("da4e38")]
 const EMBERS: Array[Color] = [Color("ee8e2e"), Color("facb3e"), Color("da4e38")]
+const STEAM: Array[Color] = [Color("fdf7ed"), Color("b6cbcf"), Color("d3bfa9")]
 const WIND: Array[Color] = [Color("72d6ce"), Color("fdf7ed")]
 const HOT_METAL := Color(1.6, 0.85, 0.5)
 const BACK := 0
@@ -32,6 +33,8 @@ var _hint: Label
 var _cards: Array[Sprite2D] = []
 var _hover: Node2D # art that floats until the room is left
 var _hover_y := 0.0
+var _stand := Vector2.ZERO # where the player is by this point of the scene being built
+var _dwarf_x := 0.0
 
 
 func setup(main: Node, room_set: Node2D) -> void:
@@ -264,14 +267,51 @@ func shop_sell(goods: Texture2D, pay: Callable, give: Callable) -> void:
 	await _end()
 
 
-## The weapon goes to the dwarf, who hammers it and throws it back.
+## A speed tune-up: the dwarf walks to his anvil, hammers the weapon and quenches it.
 func shop_tune(weapon: Texture2D, pay: Callable, give: Callable) -> void:
 	_begin()
 	_pay_dealer(pay)
-	var item := _hand_in(weapon, _counter())
-	_hammer(item, _counter(), 3)
-	_hand_over(item, _counter(), give)
+	_dwarf_to("anvil")
+	var item := _hand_in(weapon, _surface("anvil"), PI / 2.0)
+	_tw.parallel().tween_property(item, "modulate", HOT_METAL, 0.3)
+	_forge(item)
+	_hand_over(item, _surface("bucket"), give)
+	_dwarf_home()
 	await _end()
+
+
+## A damage level on a weapon you brought: the dwarf puts it to the grindstone.
+func shop_sharpen(weapon: Texture2D, pay: Callable, give: Callable) -> void:
+	_begin()
+	_pay_dealer(pay)
+	_dwarf_to("grindstone")
+	var item := _hand_in(weapon, _surface("grindstone") - Vector2(0, 40))
+	_grind(item)
+	_hand_over(item, _rest_spot("grindstone"), give)
+	_dwarf_home()
+	await _end()
+
+
+## He keeps behind the counter, so only x changes.
+func _dwarf_to(tool: String) -> void:
+	_dwarf_walk(0.0, _set.prop(tool).position.x)
+
+
+func _dwarf_home() -> void:
+	_dwarf_walk(_dwarf_x, 0.0)
+
+
+func _dwarf_walk(from: float, to: float) -> void:
+	var dwarf: Node2D = _set.prop("dwarf_m")
+	var art: AnimatedSprite2D = dwarf.get_child(0)
+	_dwarf_x = to
+	_tw.tween_callback(func() -> void:
+		art.flip_h = to < from
+		art.play("run"))
+	_tw.tween_property(dwarf, "position:x", to, absf(to - from) / 330.0)
+	_tw.tween_callback(func() -> void:
+		art.flip_h = false
+		art.play("idle"))
 
 
 func _counter() -> Vector2:
@@ -339,48 +379,129 @@ func camp_sleep(hearts: int, heal: Callable) -> void:
 	await _end()
 
 
-## The weapon heats over the fire, then is hammered (damage) or spun to a blur (speed).
+## You walk to the grindstone (damage), or heat the weapon in the fire and work it on
+## the anvil (speed).
 func camp_forge(weapon: Texture2D, speed: bool, give: Callable) -> void:
 	_begin()
-	_tw.tween_interval(0.15)
-	var spot := _fire() - Vector2(0, 62)
-	var item := _hand_in(weapon, spot)
-	_tw.tween_callback(_burst.bind(_fire(), EMBERS, 20, 70.0, 220.0))
-	_surge(1.4, 0.25)
-	_tw.parallel().tween_property(item, "modulate", HOT_METAL, 0.3)
+	_tw.tween_interval(0.12)
 	if speed:
-		_tw.tween_property(item, "rotation", TAU * 4.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-		for i in 9:
-			_tw.parallel().tween_callback(_burst.bind(spot, WIND, 5, 230.0, 0.0)).set_delay(i * 0.08)
-		_tw.parallel().tween_callback(Sfx.play.bind("shot")).set_delay(0.3)
-		_tw.tween_callback(item.set_rotation.bind(0.0))
+		_walk_to("anvil")
+		var item := _hand_in(weapon, _fire() - Vector2(0, 40), PI / 2.0)
+		_tw.tween_callback(_burst.bind(_fire(), EMBERS, 20, 70.0, 200.0))
+		_surge(1.35, 0.2)
+		_tw.parallel().tween_property(item, "modulate", HOT_METAL, 0.3)
+		_tw.tween_method(_arc.bind(item, _fire() - Vector2(0, 40), _surface("anvil"), 40.0), 0.0, 1.0, 0.24)
+		_forge(item)
+		_surge(1.0, 0.1)
+		_hand_over(item, _surface("bucket"), give)
 	else:
-		_hammer(item, spot, 3)
-	_tw.tween_property(item, "modulate", Color.WHITE, 0.15)
-	_surge(1.0, 0.15)
-	_hand_over(item, spot, give)
+		_walk_to("grindstone")
+		var item := _hand_in(weapon, _surface("grindstone") - Vector2(0, 40))
+		_grind(item)
+		_hand_over(item, _rest_spot("grindstone"), give)
 	await _end()
+
+
+## Follows the room's walkable grid round the fire to the front of a tool.
+func _walk_to(tool: String) -> void:
+	var nav: RefCounted = _main.nav
+	var points := PackedVector2Array([_stand])
+	points.append_array(nav.grid.get_point_path(nav.open_cell(_stand), nav.open_cell(_set.prop(tool).position + Vector2(0, 46))))
+	var length := 0.0
+	for i in range(1, points.size()):
+		length += points[i - 1].distance_to(points[i])
+	_stand = points[-1]
+	if length > 1.0:
+		_tw.tween_method(_walk.bind(points, length), 0.0, 1.0, length / 260.0)
+	_tw.tween_callback(func() -> void: _main.player.scripted_motion = Vector2.ZERO)
+
+
+func _walk(t: float, points: PackedVector2Array, length: float) -> void:
+	var left := t * length
+	for i in range(1, points.size()):
+		var step := points[i - 1].distance_to(points[i])
+		if left <= step or i == points.size() - 1:
+			_main.player.scripted_motion = points[i - 1].direction_to(points[i])
+			_main.player.global_position = points[i - 1].lerp(points[i], clampf(left / maxf(step, 0.01), 0.0, 1.0))
+			break
+		left -= step
+	_main.hold_close_up()
 
 
 func _fire() -> Vector2:
 	return _set.prop("campfire").position - Vector2(0, 6)
 
 
-# --- Weapon work, shared by the dwarf and the campfire
+# --- Weapon work, shared by the dwarf and the campsite
 
-## The player's weapon leaves the hand and lands at `spot`.
-func _hand_in(weapon: Texture2D, spot: Vector2) -> Sprite2D:
-	var from: Vector2 = _main.player.global_position
-	var item := _actor(weapon, from)
+## Working surface of a tool, in the room.
+func _surface(tool: String) -> Vector2:
+	var art: Sprite2D = _set.prop(tool).get_child(0)
+	return _set.prop(tool).position + art.position - Vector2(0, art.texture.get_height() * PX * 0.5 - 4.0)
+
+
+## Where the last step on a tool leaves the weapon.
+func _rest_spot(tool: String) -> Vector2:
+	return _surface(tool) - Vector2(0, 46)
+
+
+## The player's weapon leaves the hand and lands at `spot`, turned to `angle`.
+func _hand_in(weapon: Texture2D, spot: Vector2, angle := 0.0) -> Sprite2D:
+	var item := _actor(weapon, _stand)
 	_tw.tween_callback(func() -> void:
 		item.show()
 		_main.player.show_weapon(false))
-	_tw.tween_method(_arc.bind(item, from, spot, 50.0), 0.0, 1.0, 0.24)
+	_tw.tween_method(_arc.bind(item, _stand, spot, 50.0), 0.0, 1.0, 0.26)
+	_tw.parallel().tween_property(item, "rotation", angle, 0.26)
 	return item
 
 
+## Hammered on the anvil while hot, then plunged into the bucket.
+func _forge(item: Sprite2D) -> void:
+	_hammer(item, _surface("anvil"), 3)
+	var water := _surface("bucket")
+	var above := water - Vector2(0, item.texture.get_height() * PX * 0.5 + 6.0)
+	_tw.tween_method(_arc.bind(item, _surface("anvil"), above, 24.0), 0.0, 1.0, 0.18)
+	_tw.parallel().tween_property(item, "rotation", PI, 0.18)
+	_tw.tween_property(item, "position", above + Vector2(0, 18), 0.07)
+	_tw.tween_callback(Sfx.play.bind("reload"))
+	for i in 5: # steam rises for as long as it is under
+		_tw.tween_callback(_main.fx.burst.bind(water, STEAM, 9, 70.0, 110.0, -120.0))
+		_tw.tween_interval(0.05)
+	_tw.parallel().tween_property(item, "modulate", Color.WHITE, 0.05)
+	_tw.tween_property(item, "position", water, 0.12)
+	_tw.parallel().tween_property(item, "rotation", TAU, 0.12)
+
+
+## Three strokes across the turning wheel, sparks streaming off it.
+func _grind(item: Sprite2D) -> void:
+	var wheel: Sprite2D = _set.prop("grindstone").get_child(0)
+	var edge := _surface("grindstone") + Vector2(6, 0)
+	var held := edge + Vector2(item.texture.get_height() * PX * 0.5 - 12.0, -5) # the tip on the stone
+	_tw.tween_property(item, "position", held, 0.12)
+	_tw.parallel().tween_property(item, "rotation", -PI / 2.0 - 0.12, 0.12)
+	_tw.tween_method(func(t: float) -> void:
+		wheel.frame = int(t * 40.0) % 4
+		item.position = held + Vector2(sin(t * TAU * 3.0) * 9.0, 0), 0.0, 1.0, 1.15)
+	for i in 28:
+		_tw.parallel().tween_callback(_sparks.bind(edge)).set_delay(i * 0.04)
+	for i in 3:
+		_tw.parallel().tween_callback(Sfx.play.bind("hit")).set_delay(i * 0.38)
+		_tw.parallel().tween_callback(_main.add_trauma.bind(0.2)).set_delay(i * 0.38)
+	_tw.tween_property(item, "position", _rest_spot("grindstone"), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tw.parallel().tween_property(item, "rotation", 0.0, 0.14)
+	_tw.tween_callback(_burst.bind(_rest_spot("grindstone") - Vector2(0, 20), WIND, 14, 160.0, 0.0)) # a clean edge catches the light
+	_tw.tween_interval(0.15)
+
+
+## The wheel turns toward the left, so that is where they fly.
+func _sparks(from: Vector2) -> void:
+	for i in 4:
+		_main.fx.glow.add_bit(from, Vector2(randf_range(-420, -160), randf_range(-190, 10)), EMBERS[i % 3], randf_range(0.18, 0.4), 1, 620.0)
+
+
 func _hammer(item: Sprite2D, spot: Vector2, hits: int) -> void:
-	var tool := _actor(load(Sprites.DIR + "weapon_hammer.png"), spot + Vector2(34, -30))
+	var tool := _actor(load(Sprites.DIR + "weapon_hammer.png"), spot + Vector2(36, -16))
 	tool.offset = Vector2(0, -8) # swings from the grip
 	tool.rotation = 0.5
 	_tw.tween_callback(tool.show)
@@ -397,8 +518,7 @@ func _hammer(item: Sprite2D, spot: Vector2, hits: int) -> void:
 
 ## Goods fly to the player, and only then count as theirs.
 func _hand_over(item: Sprite2D, from: Vector2, give: Callable) -> void:
-	var home: Vector2 = _main.player.global_position
-	_tw.tween_method(_arc.bind(item, from, home, 50.0), 0.0, 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_method(_arc.bind(item, from, _stand, 50.0), 0.0, 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tw.tween_callback(func() -> void:
 		item.hide()
 		_main.player.show_weapon(true)
@@ -423,6 +543,7 @@ func _begin() -> void:
 			c.queue_free()
 	_cards.clear()
 	_age = 0.0
+	_stand = _main.player.global_position
 	_main.frame_station(true)
 	_tw = create_tween()
 

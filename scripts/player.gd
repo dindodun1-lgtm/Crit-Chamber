@@ -44,6 +44,7 @@ var _ghost_time := 0.0
 var _puff_time := 0.0
 var _move_dir := Vector2.ZERO # last frame's walking direction
 var _swing_side := 1.0
+var scripted_motion := Vector2.ZERO # walk shown while a cutscene moves the body
 
 
 func _ready() -> void:
@@ -148,7 +149,9 @@ func _new_grip_tween() -> Tween:
 func _process(delta: float) -> void:
 	var active := is_physics_processing() and not _dead
 	var dashing := active and _dash_time > 0.0
-	var motion := (velocity / SPEED).limit_length(1.0) if active else Vector2.ZERO
+	var motion := (velocity / SPEED).limit_length(1.0) if active else scripted_motion
+	if scripted_motion.x != 0.0:
+		_sprite.flip_h = scripted_motion.x < 0.0
 	if not active:
 		_move_dir = Vector2.ZERO # no landing puff when control comes back somewhere else
 	_rig.stretch_dir = _dash_dir.normalized() if dashing else Vector2.ZERO

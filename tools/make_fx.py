@@ -1,4 +1,4 @@
-"""Draws assets/fx/*.png. Run: uv run --with pillow python tools/make_fx.py
+"""Draws assets/fx/*.png and assets/props/*.png. Run: uv run --with pillow python tools/make_fx.py
 
 Rules, taken from the 0x72 frames: 1 art pixel = 1 image pixel, alpha is 0 or 255,
 #222222 outlines, #fdf7ed highlights. Sheets are horizontal strips.
@@ -202,6 +202,66 @@ def sleep_z():
     return img
 
 
+WOOD = (0x8F, 0x40, 0x29, 255)
+WOOD_LIGHT = (0xC5, 0x60, 0x25, 255)
+IRON = (0x54, 0x54, 0x54, 255)
+IRON_DARK = (0x3F, 0x3F, 0x3F, 255)
+STEEL = (0xB6, 0xCB, 0xCF, 255)
+WATER = (0x72, 0xD6, 0xCE, 255)
+WATER_DARK = (0x41, 0x70, 0x89, 255)
+
+
+def outlined(w, h, rects):
+    """Filled rects (x, y, w, h, colour), later ones on top, with an ink outline around the lot."""
+    img = Image.new("RGBA", (w, h))
+    for x0, y0, rw, rh, col in rects:
+        for x in range(x0, x0 + rw):
+            for y in range(y0, y0 + rh):
+                img.putpixel((x, y), col)
+    solid = {(x, y) for x in range(w) for y in range(h) if img.getpixel((x, y))[3]}
+    for x, y in solid:
+        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if n not in solid and 0 <= n[0] < w and 0 <= n[1] < h:
+                img.putpixel(n, INK)
+    return img
+
+
+def anvil():
+    return outlined(20, 19, [
+        (1, 2, 4, 1, IRON), (3, 3, 2, 1, IRON_DARK),  # horn
+        (5, 1, 14, 3, IRON), (5, 1, 14, 1, STEEL), (15, 2, 4, 2, IRON_DARK),
+        (8, 4, 7, 2, IRON_DARK), (6, 6, 11, 3, IRON), (6, 6, 11, 1, STEEL), (13, 7, 4, 2, IRON_DARK),
+        (5, 10, 13, 8, WOOD), (5, 10, 13, 2, WOOD_LIGHT), (7, 13, 1, 4, INK), (12, 14, 1, 4, INK), (15, 12, 1, 3, INK),
+    ])
+
+
+def grindstone():
+    """Four frames of a stone wheel turning in a wooden stand."""
+    sheet = Image.new("RGBA", (80, 19))
+    for f in range(4):
+        rects = []
+        for x in range(20):
+            for y in range(19):
+                dx, dy = x - 9.5, y - 7.5
+                r = math.hypot(dx, dy)
+                if r <= 6.6:
+                    turn = (math.degrees(math.atan2(dy, dx)) + f * 22.5) % 90  # pits repeat every quarter turn
+                    col = DUST_DARK if (3.4 < r < 5.6 and turn < 20) or dx + dy > 6.4 else DUST_LIGHT
+                    rects.append((x, y, 1, 1, HOT if r > 5.6 and dx + dy < -5 else col))
+        rects += [(2, 14, 16, 4, WOOD), (2, 14, 16, 1, WOOD_LIGHT), (4, 16, 12, 1, INK),
+                  (8, 7, 4, 7, WOOD), (8, 7, 1, 7, WOOD_LIGHT), (9, 8, 2, 2, STEEL)]
+        sheet.paste(outlined(20, 19, rects), (f * 20, 0))
+    return sheet
+
+
+def bucket():
+    return outlined(15, 14, [
+        (2, 3, 11, 10, WOOD), (4, 3, 2, 10, WOOD_LIGHT), (9, 3, 1, 10, INK), (6, 3, 1, 10, INK),
+        (2, 6, 11, 1, IRON), (2, 10, 11, 1, IRON), (3, 6, 2, 1, STEEL), (3, 10, 2, 1, STEEL),
+        (1, 2, 13, 2, WOOD_LIGHT), (2, 1, 11, 2, WATER_DARK), (3, 1, 7, 1, WATER), (4, 1, 2, 1, HOT),
+    ])
+
+
 def stamp(img, x0, rows):
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
@@ -213,7 +273,8 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in {"slash_arc": slash, "muzzle_flash": muzzle, "impact_spark": spark,
                        "dust_puff": dust, "floor_scuff": scuff, "crosshair": crosshair,
-                       "cards": cards, "charm_token": charm_token, "sleep_z": sleep_z}.items():
+                       "cards": cards, "charm_token": charm_token, "sleep_z": sleep_z,
+                       "../props/anvil": anvil, "../props/grindstone": grindstone, "../props/bucket": bucket}.items():
         image = make()
         assert set(image.getchannel("A").tobytes()) <= {0, 255}
         image.save(os.path.join(OUT, name + ".png"))

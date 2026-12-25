@@ -3,6 +3,7 @@ extends Node2D
 
 const PX := Sprites.SCALE
 const FPS := 8.0
+const OWN := {"anvil": 1, "bucket": 1, "grindstone": 4} # our art in assets/props/ -> frames in the strip
 const CLOTH := {"blue": Color(0.3, 0.42, 0.66), "green": Color(0.32, 0.5, 0.3), "tan": Color(0.68, 0.52, 0.34), "red": Color(0.6, 0.2, 0.22)}
 const OUTER := Color(0.95, 0.4, 0.12)
 const INNER := Color(1.0, 0.86, 0.36)
@@ -36,7 +37,8 @@ func _ready() -> void:
 	else:
 		var s := Sprite2D.new()
 		var file := art if art != "coin" else "coin_anim_f0"
-		s.texture = load(Sprites.DIR + file + ".png")
+		s.texture = load("res://assets/props/%s.png" % art if OWN.has(art) else Sprites.DIR + file + ".png")
+		s.hframes = OWN.get(art, 1)
 		s.scale = Vector2(PX, PX)
 		height = s.texture.get_height()
 		sprite = s

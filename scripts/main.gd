@@ -220,8 +220,16 @@ func _open_station() -> void:
 
 ## Close-up on the station for a cutscene, else room on the left and box on the right.
 func frame_station(close: bool) -> void:
-	_camera.position = _set.station_pos() + Vector2(0, -40) - player.global_position if close else Vector2(290, 0)
+	if close:
+		hold_close_up()
+	else:
+		_camera.position = Vector2(290, 0)
 	_zoom_to(CLOSE_UP if close else 1.0)
+
+
+## Keeps a close-up still while a cutscene walks the player (the camera rides on them).
+func hold_close_up() -> void:
+	_camera.position = _set.station_pos() + Vector2(0, -40) - player.global_position
 
 
 func _zoom_to(zoom: float) -> void:

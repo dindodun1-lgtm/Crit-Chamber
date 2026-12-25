@@ -25,10 +25,12 @@ static func shop() -> Dictionary:
 		"name": "Shop", "spawn": Vector2(0, 200),
 		"solids": LAYOUTS._cell_walls() + [
 			LAYOUTS._crate(-96, -180, 192), _solid(-96, -290, 192, 110), # stall: nobody gets behind the counter
+			_solid(96, -290, 96, 158), _solid(-144, -290, 48, 158), # workshop at both ends of it
 			LAYOUTS._crate(-400, -290, 96), LAYOUTS._crate(-400, -242), LAYOUTS._crate(304, -290, 96), LAYOUTS._crate(352, -242),
 		],
 		"props": [
 			_prop("dwarf_m", 0, -222),
+			_prop("anvil", 122, -156), _prop("bucket", 170, -156), _prop("grindstone", -124, -156),
 			_prop("flask_big_red", -72, -155, 42), _prop("flask_big_blue", -24, -155, 42), _prop("flask_big_green", 24, -155, 42), _prop("candle", 72, -155, 42),
 			_prop("flask_big_yellow", -376, -217, 42), _prop("candle", 376, -217, 42),
 			_prop("candle", -180, -262), _prop("candle", 180, -262),
@@ -100,9 +102,11 @@ static func crypt() -> Dictionary:
 
 
 ## The campsite: a clearing between rocks, pitched differently in each act theme.
+## The anvil, bucket and grindstone stand in the same place behind every fire.
 static func camp(theme_name: String) -> Dictionary:
-	var solids: Array = [LAYOUTS._wall(-640, -460, 300, 240), LAYOUTS._wall(340, -460, 300, 240), LAYOUTS._wall(-640, 220, 300, 240), LAYOUTS._wall(340, 220, 300, 240), _solid(-24, -24, 48, 48)]
-	var props: Array = [_prop("campfire", 0, 0)]
+	var solids: Array = [LAYOUTS._wall(-640, -460, 300, 240), LAYOUTS._wall(340, -460, 300, 240), LAYOUTS._wall(-640, 220, 300, 240), LAYOUTS._wall(340, 220, 300, 240), _solid(-24, -24, 48, 48),
+		_solid(-120, -120, 96, 48), _solid(72, -120, 48, 48)]
+	var props: Array = [_prop("campfire", 0, 0), _prop("anvil", -98, -96), _prop("bucket", -46, -96), _prop("grindstone", 96, -96)]
 	var lights: Array = [_light(0, -6, 420, Color(1.0, 0.62, 0.3), 1.25)]
 	var ambient := Color(0.4, 0.44, 0.62)
 	var look := {}
@@ -112,7 +116,7 @@ static func camp(theme_name: String) -> Dictionary:
 			props += [_prop("tent_blue", -228, -100), _prop("tent_blue", 228, -100), _prop("bedroll_blue", -110, 40), _prop("bedroll_blue", 110, 40)]
 		"mossy": # by a spring
 			solids += [_solid(156, -44, 144, 48), LAYOUTS._crate(-300, 60)]
-			props += [_prop("tent_green", 228, -20), _prop("bedroll_green", -120, 20), _prop("bedroll_green", 0, -120), _prop("flask_big_green", -276, 85, 42)]
+			props += [_prop("tent_green", 228, -20), _prop("bedroll_green", -120, 20), _prop("bedroll_green", 120, 110), _prop("flask_big_green", -276, 85, 42)]
 			look = {"faces": [{"tex": "wall_fountain_mid_blue_anim_f0", "base": "wall_fountain_basin_blue_anim_f0"}, {"tex": "wall_goo", "base": "wall_goo_base"}]}
 			lights.append(_light(0, -440, 420, Color(0.4, 0.8, 1.0), 0.7))
 			ambient = Color(0.38, 0.5, 0.5)
@@ -123,7 +127,7 @@ static func camp(theme_name: String) -> Dictionary:
 			ambient = Color(0.52, 0.44, 0.5)
 		"blood": # uneasy camp ringed with candles
 			solids += [_solid(-300, 36, 144, 48), LAYOUTS._column(-150, -160), LAYOUTS._column(150, -160)]
-			props += [_prop("tent_red", -228, 60), _prop("bedroll_red", 120, 20), _prop("skull", -70, -110), _prop("skull", 80, 120), _prop("skull", 250, -60)]
+			props += [_prop("tent_red", -228, 60), _prop("bedroll_red", 120, 20), _prop("skull", 0, -180), _prop("skull", 80, 120), _prop("skull", 250, -60)]
 			for p: Vector2 in [Vector2(-90, -170), Vector2(90, -170), Vector2(230, 120)]:
 				props.append(_prop("candle", p.x, p.y))
 				lights.append(_light(p.x, p.y, 150))

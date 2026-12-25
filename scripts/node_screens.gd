@@ -142,7 +142,7 @@ func _buy_weapon(item: Dictionary) -> void:
 	if owned >= 0:
 		visible = false
 		_stock.erase(item)
-		await _main.cutscene.shop_sell(_art(w), _pay.bind(_duplicate_price(_main.deck.hand[owned])), _main.deck.upgrade.bind(owned))
+		await _main.cutscene.shop_sharpen(_art(w), _pay.bind(_duplicate_price(_main.deck.hand[owned])), _main.deck.upgrade.bind(owned))
 		_show_shop()
 		return
 	_pick_slot("Replace which slot?",
