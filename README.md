@@ -18,3 +18,8 @@ A fast top-down 2D roguelike built in **Godot 4.8 (GDScript)** blending Enter th
 
 ## Running Locally
 Open the project folder in **Godot 4.8** and press **F5**.
+
+## Feedback
+If you come across this repo and give it a play, I'd love your feedback! Feel free to open an issue with bugs, balance thoughts, or weapon/Charm ideas.
+
+*Built in Godot 4.8 with coding help from Claude via goose.*
