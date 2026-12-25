@@ -17,6 +17,8 @@ const MAP_SCREEN := preload("res://scripts/map_screen.gd")
 const NODE_SCREENS := preload("res://scripts/node_screens.gd")
 const ROOM_LAYOUTS := preload("res://scripts/room_layouts.gd")
 const ROOM_NAV := preload("res://scripts/room_nav.gd")
+const ROOM_THEMES := preload("res://scripts/room_themes.gd")
+const ROOM_DECOR := preload("res://scripts/room_decor.gd")
 const ROOM_SOLID := preload("res://scripts/room_solid.gd")
 
 var room_kills := 0
@@ -45,6 +47,9 @@ var _layout: Dictionary = {}
 var _last_kind := "" # kept across non-fight rooms
 var _solid_nodes: Array[Node] = []
 var _outer_walls: Array[Rect2] = []
+var _wall_bodies: Array[Node2D] = []
+var _theme: Dictionary = {}
+var _decor: Node2D
 
 const ARENA_HALF := Vector2(640, 460)
 const WALL_T := 40.0
@@ -62,6 +67,7 @@ func _ready() -> void:
 	deck.changed.connect(_show_active_weapon)
 	_show_active_weapon()
 	y_sort_enabled = true # columns and characters overlap by depth
+	_theme = ROOM_THEMES.next()
 	_build_arena()
 	_load_layout({})
 	var lucky := Charm.new()
@@ -322,6 +328,9 @@ func _build_arena() -> void:
 		body.add_child(cs)
 		body.add_child(_wall_visual(r))
 		add_child(body)
+		_wall_bodies.append(body)
+	_decor = ROOM_DECOR.new()
+	add_child(_decor)
 
 
 ## Never the same kind twice running; the first two columns stay easy.
@@ -349,10 +358,27 @@ func _load_layout(layout: Dictionary) -> void:
 		var body: StaticBody2D = ROOM_SOLID.new()
 		body.rect = s.rect
 		body.kind = s.kind
+		body.tint = _theme.wall_tint
 		add_child(body)
 		_solid_nodes.append(body)
 		rects.append(s.rect)
 	nav.setup(rects, _outer_walls)
+	_apply_theme()
+
+
+## Same theme all act; floor pattern and wall art are rerolled for every room.
+func _apply_theme() -> void:
+	$Floor.setup(_theme, randi() % 1000)
+	for w in _wall_bodies:
+		w.modulate = _theme.wall_tint
+	var faces: Array[Rect2] = [_outer_walls[0]]
+	var rects: Array[Rect2] = []
+	for s: Dictionary in _layout.get("solids", []):
+		rects.append(s.rect)
+		if s.kind == "wall":
+			faces.append(s.rect)
+	rects.append(_outer_walls[1])
+	_decor.setup(_theme, faces, rects)
 
 
 func _place_player() -> void:

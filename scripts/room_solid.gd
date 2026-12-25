@@ -3,6 +3,7 @@ extends StaticBody2D
 
 var rect := Rect2()
 var kind := "wall"
+var tint := Color.WHITE
 
 var _tex: Texture2D
 
@@ -16,6 +17,8 @@ func _ready() -> void:
 	add_child(cs)
 	var file: String = {"wall": "wall_mid", "column": "column", "crate": "crate"}[kind]
 	_tex = load(Sprites.DIR + file + ".png")
+	if kind != "crate":
+		modulate = tint
 	if kind == "wall":
 		z_index = -1 # flat: entities draw over it
 

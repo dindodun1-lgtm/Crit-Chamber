@@ -6,24 +6,37 @@ const MARGIN := 80.0
 const CELL := 16.0 * Sprites.SCALE
 
 var _tiles: Array[Texture2D] = []
+var _tint := Color.WHITE
+var _seed := 0 # shifts the pattern, so rooms of one theme differ
 
 
 func _ready() -> void:
 	z_index = -2
-	for i in range(1, 9):
+
+
+func setup(theme: Dictionary, pattern: int) -> void:
+	_tint = theme.floor_tint
+	_seed = pattern
+	_tiles.clear()
+	for i: int in theme.floor_tiles:
 		_tiles.append(load(Sprites.DIR + "floor_%d.png" % i))
+	queue_redraw()
 
 
 func _draw() -> void:
+	if _tiles.is_empty():
+		return
 	var ext := HALF + Vector2(MARGIN, MARGIN)
 	var origin := -ext
 	var cols := int(ceil(ext.x * 2.0 / CELL))
 	var rows := int(ceil(ext.y * 2.0 / CELL))
 	for r in rows:
 		for c in cols:
-			var h := _hash(c, r)
+			var h := _hash(c + _seed, r)
 			var idx := int(h * _tiles.size()) % _tiles.size()
-			draw_texture_rect(_tiles[idx], Rect2(origin + Vector2(c, r) * CELL, Vector2(CELL, CELL)), false)
+			# checker plus per-tile jitter, so individual slabs read clearly
+			var v := (1.08 if (r + c) % 2 == 0 else 0.86) + (_hash(c + 57 + _seed, r + 31) - 0.5) * 0.16
+			draw_texture_rect(_tiles[idx], Rect2(origin + Vector2(c, r) * CELL, Vector2(CELL, CELL)), false, Color(_tint.r * v, _tint.g * v, _tint.b * v))
 
 
 func _hash(x: int, y: int) -> float:
