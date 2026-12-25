@@ -19,11 +19,24 @@ var is_invincible := false
 var _dash_time := 0.0
 var _cooldown := 0.0
 var _dash_dir := Vector2.ZERO
+var _sprite: AnimatedSprite2D
+var _aim: Node2D
 
 
 func _ready() -> void:
 	hp = max_hp
 	add_to_group("player")
+	_sprite = Sprites.make("knight_m")
+	_sprite.offset.y = -4 # feet sit near the bottom of the body
+	add_child(_sprite)
+	_aim = Node2D.new()
+	var sword := Sprite2D.new()
+	sword.texture = load(Sprites.DIR + "weapon_knight_sword.png")
+	sword.scale = Vector2(Sprites.SCALE, Sprites.SCALE)
+	sword.rotation = PI / 2.0 # art points up; pivot points along +X
+	sword.position.x = 34.0
+	_aim.add_child(sword)
+	add_child(_aim)
 
 
 func _physics_process(delta: float) -> void:
@@ -33,12 +46,14 @@ func _physics_process(delta: float) -> void:
 		return
 	_iframes = maxf(_iframes - delta, 0.0)
 	modulate = Color(1, 1, 1, 0.35) if _iframes > 0.0 and int(_iframes * 16.0) % 2 == 0 else Color.WHITE
-	look_at(get_global_mouse_position())
+	var mouse := get_global_mouse_position()
+	_aim.look_at(mouse)
+	_sprite.flip_h = mouse.x < global_position.x
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 	if _dash_time <= 0.0 and _cooldown <= 0.0 and Input.is_action_just_pressed("dash"):
-		_dash_dir = input if input != Vector2.ZERO else transform.x
+		_dash_dir = input if input != Vector2.ZERO else _aim.transform.x
 		_dash_time = DASH_DURATION
 		_cooldown = DASH_COOLDOWN
 		is_invincible = true
@@ -52,6 +67,7 @@ func _physics_process(delta: float) -> void:
 		velocity = input * SPEED
 
 	move_and_slide()
+	_sprite.play("run" if velocity != Vector2.ZERO else "idle")
 
 
 func take_hit(amount: int) -> void:

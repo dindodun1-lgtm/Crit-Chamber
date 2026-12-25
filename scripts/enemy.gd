@@ -16,14 +16,21 @@ const CONTACT_COOLDOWN := 1.0
 const SHOOT_INTERVAL := 2.0
 const SHOOT_MIN := 200.0
 const SHOOT_MAX := 320.0
+const BOSS_BODY := Vector2(60, 72)
+const FLASH_SHADER := "shader_type canvas_item;
+uniform float flash = 0.0;
+void fragment() { COLOR.rgb = mix(COLOR.rgb, vec3(1.0), flash); }"
+
+static var _flash_shader: Shader
 
 var hp: int
 var dead := false
 var _player: Node2D
 var _timer := 0.0
 var _knock := Vector2.ZERO
+var hit_radius := 22.0
 
-@onready var visual: ColorRect = $Visual
+var visual: AnimatedSprite2D
 @onready var hp_bar: ProgressBar = $HPBar
 
 
@@ -31,10 +38,24 @@ func _ready() -> void:
 	hp = max_hp
 	hp_bar.max_value = max_hp
 	hp_bar.value = hp
-	visual.color = Color(0.85, 0.2, 0.2) if enemy_type == EnemyType.CHASER else Color(0.6, 0.3, 0.9)
+	var prefix := "goblin" if enemy_type == EnemyType.CHASER else "necromancer"
 	if is_boss:
-		visual.pivot_offset = Vector2(14, 14)
-		visual.scale = Vector2(2, 2)
+		prefix = "big_demon"
+		hit_radius = 42.0
+		var shape := RectangleShape2D.new() # new resource: the scene's one is shared
+		shape.size = BOSS_BODY
+		$CollisionShape2D.shape = shape
+	visual = Sprites.make(prefix)
+	if _flash_shader == null:
+		_flash_shader = Shader.new()
+		_flash_shader.code = FLASH_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = _flash_shader
+	visual.material = mat
+	add_child(visual)
+	var half_h := visual.sprite_frames.get_frame_texture("idle", 0).get_height() * Sprites.SCALE * 0.5
+	hp_bar.position.y = -half_h - 8.0
+	hp_bar.z_index = 10
 	add_to_group("enemy")
 	_player = get_tree().get_first_node_in_group("player")
 
@@ -67,6 +88,8 @@ func _physics_process(delta: float) -> void:
 					get_parent().spawn_enemy_bolt(global_position, dir.rotated(a))
 			else:
 				get_parent().spawn_enemy_bolt(global_position, dir)
+	visual.flip_h = to.x < 0.0
+	visual.play("run" if velocity != Vector2.ZERO else "idle")
 	velocity += _knock
 	_knock = _knock.move_toward(Vector2.ZERO, 1400.0 * delta)
 	move_and_slide()
@@ -97,15 +120,17 @@ func take_damage(result: Dictionary, src: Vector2 = Vector2.INF) -> void:
 
 
 func _flash() -> void:
-	visual.modulate = Color(4, 4, 4, 1)
+	var mat: ShaderMaterial = visual.material
+	mat.set_shader_parameter("flash", 1.0)
 	var tw := create_tween()
-	tw.tween_property(visual, "modulate", Color.WHITE, 0.08)
+	tw.tween_method(func(v: float): mat.set_shader_parameter("flash", v), 1.0, 0.0, 0.08)
 
 
 func _spawn_number(text: String, col: Color, big: bool) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.modulate = col
+	lbl.z_index = 20
 	lbl.position = global_position + Vector2(-8, -44)
 	get_parent().add_child(lbl)
 	lbl.reset_size()

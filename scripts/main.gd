@@ -134,7 +134,7 @@ func _spawn_melee(origin: Vector2, dir: Vector2, shot: Dictionary) -> void:
 	_attacks.append({"node": rect, "vel": Vector2.ZERO, "life": MELEE_LIFE})
 	for e in _live_enemies():
 		var to: Vector2 = e.global_position - origin
-		if to.length() <= MELEE_REACH + 14.0 and to.normalized().dot(dir) > 0.6:
+		if to.length() <= MELEE_REACH + e.hit_radius - 8.0 and to.normalized().dot(dir) > 0.6:
 			_apply_hit(e, shot, origin)
 
 
@@ -206,6 +206,7 @@ func _build_arena() -> void:
 	for r: Rect2 in rects:
 		var body := StaticBody2D.new()
 		body.name = "Wall"
+		body.z_index = -1 # sprites overlap walls, not under them
 		body.position = r.get_center()
 		var cs := CollisionShape2D.new()
 		var shp := RectangleShape2D.new()
@@ -223,10 +224,10 @@ func _build_arena() -> void:
 		rim.color = Color(0.32, 0.3, 0.36)
 		if absf(inner.y) > absf(inner.x):
 			rim.size = Vector2(r.size.x, 4)
-			rim.position = Vector2(-r.size.x * 0.5, -r.size.y * 0.5 + (r.size.y - 4 if inner.y > 0 else 0))
+			rim.position = Vector2(-r.size.x * 0.5, -r.size.y * 0.5 + (r.size.y - 4 if inner.y > 0 else 0.0))
 		else:
 			rim.size = Vector2(4, r.size.y)
-			rim.position = Vector2(-r.size.x * 0.5 + (r.size.x - 4 if inner.x > 0 else 0), -r.size.y * 0.5)
+			rim.position = Vector2(-r.size.x * 0.5 + (r.size.x - 4 if inner.x > 0 else 0.0), -r.size.y * 0.5)
 		body.add_child(rim)
 		add_child(body)
 
@@ -255,7 +256,7 @@ func _update_attacks(delta: float) -> void:
 		if a.has("shot"):
 			var c: Vector2 = node.global_position + node.pivot_offset
 			for e in _live_enemies():
-				if c.distance_to(e.global_position) < 22.0:
+				if c.distance_to(e.global_position) < e.hit_radius:
 					_apply_hit(e, a["shot"], c)
 					a["life"] = 0.0
 					break

@@ -8,6 +8,7 @@ extends CanvasLayer
 
 var _over := false
 var _slot_styles: Array[StyleBoxFlat] = []
+var _info_bg := ColorRect.new()
 
 
 func _ready() -> void:
@@ -20,6 +21,9 @@ func _ready() -> void:
 		sb.set_content_margin_all(8)
 		panel.add_theme_stylebox_override("panel", sb)
 		_slot_styles.append(sb)
+	_info_bg.color = Color(0, 0, 0, 0.65)
+	add_child(_info_bg)
+	move_child(_info_bg, info.get_index())
 	deck.changed.connect(refresh)
 	player.died.connect(_on_player_died)
 	game_over.visible = false
@@ -36,6 +40,8 @@ func refresh() -> void:
 		names.append(c.charm_name)
 	var room: int = get_parent().get("current_room")
 	info.text = "Room %d\nHP: %d/%d\nCharms: %s" % [room, player.hp, player.max_hp, ", ".join(names)]
+	_info_bg.position = info.position - Vector2(8, 6)
+	_info_bg.size = info.get_minimum_size() + Vector2(16, 12)
 	for i in 3:
 		var panel: PanelContainer = slots.get_child(i)
 		var label: Label = panel.get_child(0)
@@ -52,9 +58,10 @@ func refresh() -> void:
 			label.text = "[%d] %s\n%s\n%s" % [i + 1, card.card_name, type_name, status]
 		else:
 			label.text = "[%d] (empty)" % (i + 1)
-		label.add_theme_color_override("font_color", col)
-		_slot_styles[i].border_color = col
-		panel.modulate = Color.WHITE if i == deck.active_slot else Color(0.45, 0.45, 0.45)
+		var active: bool = i == deck.active_slot
+		label.add_theme_color_override("font_color", col if active else Color(0.85, 0.85, 0.85))
+		_slot_styles[i].border_color = col if active else col.darkened(0.4)
+		_slot_styles[i].bg_color = Color(0.14, 0.14, 0.18, 0.95) if active else Color(0.05, 0.05, 0.07, 0.8)
 
 
 func _on_player_died() -> void:
