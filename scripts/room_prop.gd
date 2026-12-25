@@ -17,8 +17,11 @@ var _time := 0.0
 func _ready() -> void:
 	_time = randf() * 4.0
 	var sprite: Node2D
-	if art == "campfire" or art == "candle":
+	if art == "campfire" or art == "candle" or art == "altar":
 		material = unshaded() # flames glow, room lighting must not dim them
+		if art == "altar":
+			z_index = -1 # the skull and candles stand on it
+			set_process(false)
 		return
 	if art.begins_with("tent") or art.begins_with("bedroll"):
 		if art.begins_with("bedroll"):
@@ -57,6 +60,26 @@ func _px(x: int, y: int, w: int, h: int, col: Color) -> void:
 func _draw() -> void:
 	var kind := art.get_slice("_", 0)
 	match kind:
+		"altar": # 48x34 art pixels over its 144x96 collider
+			var stone := Color(0.52, 0.48, 0.52)
+			var dark := stone.darkened(0.45)
+			var blood := Color(0.78, 0.04, 0.08)
+			_px(-24, 0, 48, 4, dark) # step
+			_px(-23, 3, 46, 1, stone)
+			_px(-18, 4, 36, 14, stone.darkened(0.2)) # pedestal
+			_px(-18, 4, 3, 14, dark)
+			_px(15, 4, 3, 14, dark)
+			_px(-7, 4, 14, 18, blood.darkened(0.35)) # cloth
+			_px(-7, 4, 2, 18, Color(0.85, 0.66, 0.28))
+			_px(5, 4, 2, 18, Color(0.85, 0.66, 0.28))
+			_px(-2, 9, 4, 6, Color(0.85, 0.66, 0.28)) # sigil
+			_px(-24, 18, 48, 12, stone) # slab
+			_px(-24, 18, 48, 2, dark)
+			_px(-24, 29, 48, 2, stone.lightened(0.3))
+			_px(-13, 21, 26, 7, blood) # pool
+			_px(-10, 23, 20, 3, blood.lightened(0.25))
+			_px(-12, 12, 2, 9, blood) # drips
+			_px(10, 15, 2, 6, blood)
 		"candle":
 			_px(-1, 0, 3, 5, Color(0.86, 0.82, 0.7))
 			_px(-2, 0, 5, 1, Color(0.6, 0.55, 0.45))

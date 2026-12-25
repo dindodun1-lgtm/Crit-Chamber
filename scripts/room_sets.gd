@@ -62,10 +62,11 @@ static func shrine() -> Dictionary:
 	return {
 		"name": "Shrine", "spawn": Vector2(0, 200),
 		"solids": LAYOUTS._cell_walls() + [
-			LAYOUTS._wall(-72, -170, 144, 96),
+			_solid(-72, -170, 144, 96), # the altar: drawn by its prop, so no random wall art lands on it
 			LAYOUTS._column(-200, -120), LAYOUTS._column(200, -120), LAYOUTS._column(-200, 90), LAYOUTS._column(200, 90),
 		],
 		"props": [
+			_prop("altar", 0, -98),
 			_prop("skull", 0, -121, 30), _prop("candle", -54, -121, 30), _prop("candle", 54, -121, 30),
 			_prop("candle", -110, -50), _prop("candle", 110, -50),
 		],
